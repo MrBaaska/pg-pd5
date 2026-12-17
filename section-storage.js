@@ -4,6 +4,9 @@
     return;
   }
 
+  const sharedStorageKeys = new Set([
+    'railway_orders'
+  ]);
   const prefix = 'ubtz:section:' + sectionKey + ':';
   const storage = window.localStorage;
   const storagePrototype = Object.getPrototypeOf(storage);
@@ -13,13 +16,14 @@
   const originalClear = storagePrototype.clear;
   const originalKey = storagePrototype.key;
 
-  function notifyParent(action, key, value) {
+  function notifyParent(action, key, value, shared) {
     window.parent.postMessage({
       type: 'ubtz:section-storage',
       sectionKey: sectionKey,
       action: action,
       key: key,
-      value: value
+      value: value,
+      shared: shared
     }, window.location.origin);
   }
 
@@ -30,7 +34,11 @@
         if (this !== storage) {
           return originalGetItem.call(this, key);
         }
-        return originalGetItem.call(this, prefix + String(key));
+        const storageKey = String(key);
+        if (sharedStorageKeys.has(storageKey)) {
+          return originalGetItem.call(this, storageKey);
+        }
+        return originalGetItem.call(this, prefix + storageKey);
       }
     },
     setItem: {
@@ -41,6 +49,11 @@
         }
         const storageKey = String(key);
         const storageValue = String(value);
+        if (sharedStorageKeys.has(storageKey)) {
+          originalSetItem.call(this, storageKey, storageValue);
+          notifyParent('set', storageKey, storageValue, true);
+          return;
+        }
         originalSetItem.call(this, prefix + storageKey, storageValue);
         if (this === storage) {
           notifyParent('set', storageKey, storageValue);
@@ -54,6 +67,11 @@
           return originalRemoveItem.call(this, key);
         }
         const storageKey = String(key);
+        if (sharedStorageKeys.has(storageKey)) {
+          originalRemoveItem.call(this, storageKey);
+          notifyParent('remove', storageKey, undefined, true);
+          return;
+        }
         originalRemoveItem.call(this, prefix + storageKey);
         if (this === storage) {
           notifyParent('remove', storageKey);
@@ -77,6 +95,12 @@
         if (this === storage) {
           keys.forEach(key => notifyParent('remove', key));
         }
+        sharedStorageKeys.forEach(function(sharedKey) {
+          if (originalGetItem.call(this, sharedKey) !== null) {
+            originalRemoveItem.call(this, sharedKey);
+            notifyParent('remove', sharedKey, undefined, true);
+          }
+        }.bind(this));
       }
     },
     key: {

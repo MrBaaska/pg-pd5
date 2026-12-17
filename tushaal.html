@@ -614,6 +614,24 @@
             renderOrders(filteredOrders);
         });
 
+        // Өөр хэсэгт орсон тушаалыг тэр хэсэг нээлттэй үед автоматаар шинэчилнэ.
+        window.addEventListener('storage', function(event) {
+            if (event.key !== ORDERS_KEY) {
+                return;
+            }
+            try {
+                orders = JSON.parse(localStorage.getItem(ORDERS_KEY)) || [];
+            } catch (error) {
+                orders = [];
+            }
+            renderCategorySummary();
+            renderOrders(searchInput.value ? orders.filter(order =>
+                order.orderNumber.toLowerCase().includes(searchInput.value.toLowerCase()) ||
+                order.orderDesc.toLowerCase().includes(searchInput.value.toLowerCase()) ||
+                order.category.toLowerCase().includes(searchInput.value.toLowerCase())
+            ) : orders);
+        });
+
         // Анх ачаалахад жагсаалтыг болон draft-ийг сэргээх
         loadDraft();
         renderCategorySummary();
