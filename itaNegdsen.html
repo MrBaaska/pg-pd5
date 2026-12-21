@@ -37,7 +37,7 @@
 <nav class="tabs"><button class="tab active" data-view="attendance">Өдрийн / сарын ирц</button><button class="tab" data-view="employees">Ажилтны бүртгэл</button><button class="tab" data-view="passport">Паспорт / тэнцэхгүй дэр</button></nav>
 
 <section id="attendanceView" class="view active"><div class="cards" id="attendanceCards"></div><div class="grid-two"><div class="panel"><div class="panel-title">Хэсэг бүрийн ирц</div><div class="panel-body"><div class="section-grid" id="sectionAttendanceGrid"></div></div></div><div class="panel"><div class="panel-title">Ирцийн төлөв</div><div class="panel-body"><div class="status-list" id="attendanceStatusList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Тасалсан, өвчтэй, томилолттой ажилтнууд</div><div class="panel-body" id="attendancePeopleTable"></div></div></section>
-<section id="employeesView" class="view"><div class="cards" id="employeeCards"></div><div class="grid-two"><div class="panel"><div class="panel-title">Хүйсээр ангилсан</div><div class="panel-body"><div class="status-list" id="genderList"></div></div></div><div class="panel"><div class="panel-title">Боловсролоор ангилсан</div><div class="panel-body"><div class="status-list" id="educationList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Албан тушаалаар ангилсан</div><div class="panel-body" id="jobTable"></div></div></section>
+<section id="employeesView" class="view"><div class="cards" id="employeeCards"></div><div class="grid-two"><div><div class="panel"><div class="panel-title">Хүйсээр ангилсан</div><div class="panel-body"><div class="status-list" id="genderList"></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Насны ангилал</div><div class="panel-body"><div class="status-list" id="ageList"></div></div></div></div><div class="panel"><div class="panel-title">Боловсролоор ангилсан</div><div class="panel-body"><div class="status-list" id="educationList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Албан тушаалаар ангилсан</div><div class="panel-body" id="jobTable"></div></div></section>
 <section id="passportView" class="view"><div class="cards" id="passportCards"></div><div class="panel"><div class="panel-title">Тэнцэхгүй, дараалан тэмдэглэсэн дэрийн цэгүүд</div><div class="panel-body" id="passportTable"></div></div></section>
 </main>
 <script>
@@ -303,6 +303,53 @@ function renderEmployees(){
  document.getElementById('employeeCards').innerHTML=card('Нийт ажилтан',employees.length,'blue')+card('Эрэгтэй',male,'green')+card('Эмэгтэй',female,'yellow')+card('Албан тушаалын төрөл',jobs,'red');
  const genderMax=Math.max(male,female,1);document.getElementById('genderList').innerHTML=statusRow('Эр',male,male/genderMax*100)+statusRow('Эм',female,female/genderMax*100);
  const edu=group(employees,e=>e.edu||e.education),eduMax=Math.max(...edu.map(x=>x[1]),1);document.getElementById('educationList').innerHTML=edu.length?edu.map(([l,v])=>statusRow(l,v,v/eduMax*100)).join(''):'<div class="empty">Боловсролын өгөгдөл алга</div>';
+ const ageGroupLabels=['18-аас доош','18-29','30-39','40-49','50-59','60+','Тодорхойгүй'];
+ const ageCounts=Object.fromEntries(ageGroupLabels.map(label=>[label,0]));
+ const ageByIdentity=new Map();
+ function validAge(value){
+  const age=Number(value);
+  return Number.isInteger(age)&&age>0&&age<=120?age:null;
+ }
+ function ageIdentityKeys(employee){
+  const section=sectionOf(employee)||'';
+  const register=String(employee.rd||employee.register||employee.registration||'').trim().toLocaleUpperCase('mn');
+  const names=[employee.name,[employee.last,employee.first].filter(Boolean).join(' ')]
+   .filter(Boolean)
+   .map(name=>String(name).trim().toLocaleLowerCase('mn').replace(/[.\s_-]+/g,''));
+  return [
+   ...(register?[`${section}:rd:${register}`]:[]),
+   ...names.map(name=>`${section}:name:${name}`)
+  ];
+ }
+ irtEmployees().forEach(employee=>{
+  const age=validAge(employee.age);
+  if(age===null)return;
+  ageIdentityKeys(employee).forEach(key=>{
+   if(!ageByIdentity.has(key))ageByIdentity.set(key,age);
+  });
+ });
+ employees.forEach(employee=>{
+  let age=validAge(employee.age);
+  if(age===null){
+   for(const key of ageIdentityKeys(employee)){
+    if(ageByIdentity.has(key)){
+     age=ageByIdentity.get(key);
+     break;
+    }
+   }
+  }
+  const label=age===null?'Тодорхойгүй'
+   :age<18?'18-аас доош'
+   :age<30?'18-29'
+   :age<40?'30-39'
+   :age<50?'40-49'
+   :age<60?'50-59':'60+';
+  ageCounts[label]++;
+ });
+ const ageMax=Math.max(...Object.values(ageCounts),1);
+ document.getElementById('ageList').innerHTML=ageGroupLabels
+  .filter(label=>ageCounts[label]>0)
+  .map(label=>statusRow(label,ageCounts[label],ageCounts[label]/ageMax*100)).join('');
  const jobCounts={};
  employees.forEach(employee=>{
   const category=normalizeJobCategory(employee.job||employee.position);
