@@ -1172,6 +1172,7 @@
   const SECTION_STORAGE_FRAME_PATH = '__localStorage__';
   const SECTION_STORAGE_PREFIX = 'ubtz:section:';
   const SHARED_SECTION_KEY = '__public__';
+  const LARGE_SHARED_STORAGE_KEY = 'railway_orders';
   let autosaveSupabaseClient = null;
   let activeSectionKey = null;
   let autosaveErrorNotified = false;
@@ -1673,7 +1674,27 @@
       if (entry.state && entry.state.type === 'removed') {
         localStorage.removeItem(storageKey);
       } else if (entry.state && entry.state.type === 'value') {
-        localStorage.setItem(storageKey, entry.state.value);
+        const currentValue = localStorage.getItem(storageKey);
+        if (currentValue === entry.state.value) {
+          return;
+        }
+        try {
+          localStorage.setItem(storageKey, entry.state.value);
+        } catch (error) {
+          const isQuotaError = error && (
+            error.name === 'QuotaExceededError' ||
+            error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+            error.code === 22 ||
+            error.code === 1014
+          );
+          if (entry.section_key === SHARED_SECTION_KEY &&
+              entry.state_key === LARGE_SHARED_STORAGE_KEY &&
+              isQuotaError) {
+            console.warn('Shared order data exceeds localStorage quota; keeping existing local data.', error);
+            return;
+          }
+          throw error;
+        }
       }
     });
   }
