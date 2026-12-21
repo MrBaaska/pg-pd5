@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mn">
 <head>
+    <script src="section-storage.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ДЭР МОДНЫ ҮЗЛЭГ</title>
@@ -530,6 +531,9 @@ let kmOrder = [];
 let sequenceSelections = {}; // { "{km}-{stage}": [ { points: [], display: '', total: 0, runs: '' } ] }
 let replaceSelections = {}; // { runKey: [point1, point2, ...] }
 const PASSPORT_STORAGE_KEY = 'pu5_passport_inspection_v1';
+const PASSPORT_SECTION_KEY = window.parent !== window
+    ? window.sessionStorage.getItem('ubtz:active-section-key')
+    : null;
 let formDraft = {};
 let storageWarningShown = false;
 
@@ -1178,36 +1182,44 @@ function buildPointRuns(points) {
     return runs;
 }
 
-// Init
-restorePassportState();
-reorderKmBlocks();
-updateStats();
-renderSearch();
-refreshConsecutiveSelectors();
-renderConsecTable();
+if (!PASSPORT_SECTION_KEY) {
+    document.body.innerHTML = `
+        <main style="max-width:560px;margin:12vh auto;padding:32px;text-align:center;font-family:Arial,sans-serif;color:#e8e8e8;background:#16213e;border:1px solid rgba(255,255,255,.12);border-radius:12px">
+            <h1>Хэсгийн нэвтрэлт шаардлагатай</h1>
+            <p>Паспортын КМ болон үзлэгийн мэдээллийг тухайн хэсгийн бүртгэлээр нэвтэрч үзнэ үү.</p>
+            <a href="index.html" style="color:#00d4aa">Нэвтрэх цонх руу буцах</a>
+        </main>`;
+} else {
+    restorePassportState();
+    reorderKmBlocks();
+    updateStats();
+    renderSearch();
+    refreshConsecutiveSelectors();
+    renderConsecTable();
 
-const kmInput = document.getElementById('kmInput');
-const unitInput = document.getElementById('unitInput');
-const rangeKmSelect = document.getElementById('rangeKmSelect');
-const rangeStageSelect = document.getElementById('rangeStageSelect');
-const rangePointsInput = document.getElementById('rangePointsInput');
-const statMarkedInput = document.getElementById('statMarked');
+    const kmInput = document.getElementById('kmInput');
+    const unitInput = document.getElementById('unitInput');
+    const rangeKmSelect = document.getElementById('rangeKmSelect');
+    const rangeStageSelect = document.getElementById('rangeStageSelect');
+    const rangePointsInput = document.getElementById('rangePointsInput');
+    const statMarkedInput = document.getElementById('statMarked');
 
-kmInput.value = typeof formDraft.km === 'string' ? formDraft.km : '';
-unitInput.value = typeof formDraft.units === 'string' ? formDraft.units : '';
-rangeKmSelect.value = kmOrder.includes(String(formDraft.rangeKm || '')) ? String(formDraft.rangeKm) : '';
-refreshStageOptions();
-if (Array.from(rangeStageSelect.options).some(option => option.value === String(formDraft.rangeStage || ''))) {
-    rangeStageSelect.value = String(formDraft.rangeStage);
+    kmInput.value = typeof formDraft.km === 'string' ? formDraft.km : '';
+    unitInput.value = typeof formDraft.units === 'string' ? formDraft.units : '';
+    rangeKmSelect.value = kmOrder.includes(String(formDraft.rangeKm || '')) ? String(formDraft.rangeKm) : '';
+    refreshStageOptions();
+    if (Array.from(rangeStageSelect.options).some(option => option.value === String(formDraft.rangeStage || ''))) {
+        rangeStageSelect.value = String(formDraft.rangeStage);
+    }
+    rangePointsInput.value = typeof formDraft.rangePoints === 'string' ? formDraft.rangePoints : '';
+    updateSequenceFeedback();
+
+    [kmInput, unitInput, rangePointsInput, statMarkedInput].forEach(input => {
+        input.addEventListener('input', savePassportState);
+    });
+    rangeKmSelect.addEventListener('change', savePassportState);
+    rangeStageSelect.addEventListener('change', savePassportState);
 }
-rangePointsInput.value = typeof formDraft.rangePoints === 'string' ? formDraft.rangePoints : '';
-updateSequenceFeedback();
-
-[kmInput, unitInput, rangePointsInput, statMarkedInput].forEach(input => {
-    input.addEventListener('input', savePassportState);
-});
-rangeKmSelect.addEventListener('change', savePassportState);
-rangeStageSelect.addEventListener('change', savePassportState);
 </script>
 
 

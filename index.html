@@ -534,11 +534,20 @@
                     sampleCount
                 };
             }),
-            { key: 'engineer', title: 'Инженер', brigadeCount: 2, recordCount: 2, sampleCount: 2 }
+            { key: 'engineer', title: 'Инженер', brigadeCount: 1, recordCount: 1, sampleCount: 1 }
         ];
         const BRIGADES_DATA = Object.fromEntries(SECTIONS_DATA.map((section, sectionIndex) => [
             section.key,
-            PROVIDED_SECTION_DATA[section.key]?.map((employee, brigadeIndex) => ({
+            section.key === 'engineer'
+                ? [{
+                    key: 'engineer-consolidation',
+                    code: '86114524',
+                    title: 'Нэгтгэл',
+                    name: 'Нэгтгэл',
+                    employeeName: 'Нэгтгэл',
+                    department: section.title
+                }]
+                : PROVIDED_SECTION_DATA[section.key]?.map((employee, brigadeIndex) => ({
                 key: `${section.key}-brigade-${brigadeIndex + 1}`,
                 code: employee.code,
                 title: employee.position,
@@ -640,7 +649,10 @@
             }
 
             BRIGADES_DATA[sectionKey].forEach(brigade => {
-                brigadeSelect.add(new Option(`${brigade.title} - ${brigade.name}`, brigade.key));
+                const label = sectionKey === 'engineer'
+                    ? brigade.title
+                    : `${brigade.title} - ${brigade.name}`;
+                brigadeSelect.add(new Option(label, brigade.key));
             });
             brigadeSelect.disabled = false;
             container.classList.remove('hidden');
@@ -664,11 +676,6 @@
         // Handle Login Submission
         async function handleLogin(e) {
             e.preventDefault();
-            if (!supabaseClient) {
-                showToast('Supabase тохируулаагүй байна', 'Эхлээд Supabase URL болон anon key-г тохируулна уу.', 'error');
-                return;
-            }
-
             const sectionKey = document.getElementById('sectionSelect').value;
             const brigadeKey = document.getElementById('brigadeSelect').value;
             const codeInput = document.getElementById('empCode').value.trim();
@@ -689,6 +696,16 @@
             if (brigade.code !== codeInput) {
                 showToast('Код буруу байна', 'Сонгосон бригадын нэвтрэх код тохирохгүй байна!', 'error');
                 shakeElement(document.getElementById('loginForm'));
+                return;
+            }
+
+            if (sectionKey === 'engineer') {
+                window.location.href = 'itaNegdsen.html';
+                return;
+            }
+
+            if (!supabaseClient) {
+                showToast('Supabase тохируулаагүй байна', 'Эхлээд Supabase URL болон anon key-г тохируулна уу.', 'error');
                 return;
             }
 

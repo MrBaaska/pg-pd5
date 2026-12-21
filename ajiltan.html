@@ -674,6 +674,31 @@
             : defaultEmployees;
 
         const bloodTypeOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+        const jobOptions = [
+            'Ахлах мастер',
+            'Замын мастер',
+            'Шалгалтын бригад',
+            'Ажлын бригад',
+            'Зам сумын бригад',
+            'Ахлах замчин',
+            'Замчин',
+            'Гармын жижүүр',
+            'Жолооч',
+            'Тор заагч',
+            'Ус олгогч',
+            'Тогооч',
+            'Дагалдан',
+            'Мастер'
+        ];
+        function getJobOptionsHtml(currentValue) {
+            const options = [...jobOptions];
+            if (currentValue && !options.includes(currentValue)) {
+                options.push(currentValue);
+            }
+            return options.map(job =>
+                `<option value="${job}" ${job === currentValue ? 'selected' : ''}>${job}</option>`
+            ).join('');
+        }
         function persistEmployees() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(employees));
@@ -1021,7 +1046,9 @@
                     </div>
                     <div class="info-item">
                         <span class="label">Албан тушаал</span>
-                        <input type="text" id="editJob" value="${emp.job}" class="value">
+                        <select id="editJob" class="value">
+                            ${getJobOptionsHtml(emp.job)}
+                        </select>
                     </div>
                     <div class="info-item">
                         <span class="label">Хүйс</span>
@@ -1144,7 +1171,9 @@
                     </div>
                     <div class="info-item">
                         <span class="label">Мэргэжил / Албан тушаал</span>
-                        <input type="text" id="addJob" class="value">
+                        <select id="addJob" class="value">
+                            ${getJobOptionsHtml('')}
+                        </select>
                     </div>
                     <div class="info-item">
                         <span class="label">Хүйс</span>

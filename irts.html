@@ -640,7 +640,24 @@ input[type=date]{font-family:'JetBrains Mono',monospace;}
       </div>
       <div class="form-row">
         <label class="form-label">Албан тушаал</label>
-        <input type="text" id="f-pos" class="form-input" placeholder="Ж: Диспетчер">
+        <select id="f-pos" class="styled form-input">
+          <option value="">-- Албан тушаал сонгох --</option>
+          <option value="Ахлах мастер">Ахлах мастер</option>
+          <option value="Замын мастер">Замын мастер</option>
+          <option value="Шалгалтын бригад">Шалгалтын бригад</option>
+          <option value="Ажлын бригад">Ажлын бригад</option>
+          <option value="Зам сумын бригад">Зам сумын бригад</option>
+          <option value="Ахлах замчин">Ахлах замчин</option>
+          <option value="Замчин">Замчин</option>
+          <option value="Жолооч">Жолооч</option>
+          <option value="Гармын жижүүр">Гармын жижүүр</option>
+          <option value="Сум цэвэрлэгч">Сум цэвэрлэгч</option>
+          <option value="Тор засагч">Тор засагч</option>
+          <option value="Ус олгогч">Ус олгогч</option>
+          <option value="Сахиул">Сахиул</option>
+          <option value="Тогооч">Тогооч</option>
+          <option value="Дагалдан">Дагалдан</option>
+        </select>
       </div>
       <div class="form-row-2">
         <div class="form-row">
@@ -1222,8 +1239,18 @@ function openAddModal(){
   editingEmpId=null;
   document.getElementById('modal-title').textContent='Ажилтан нэмэх';
   ['f-name','f-pos','f-age','f-exp'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-pos').value='';
   document.getElementById('f-gender').value='Эр';
   document.getElementById('add-modal').classList.add('show');
+}
+
+function selectEmployeePosition(position){
+  const select=document.getElementById('f-pos');
+  const value=String(position||'');
+  if(value&&!Array.from(select.options).some(option=>option.value===value)){
+    select.add(new Option(`${value} (одоогийн албан тушаал)`,value));
+  }
+  select.value=value;
 }
 
 function openEditModal(id){
@@ -1232,7 +1259,7 @@ function openEditModal(id){
   editingEmpId=id;
   document.getElementById('modal-title').textContent='Ажилтны мэдээлэл засах';
   document.getElementById('f-name').value=emp.name;
-  document.getElementById('f-pos').value=emp.position;
+  selectEmployeePosition(emp.position);
   document.getElementById('f-age').value=emp.age;
   document.getElementById('f-exp').value=emp.experience;
   document.getElementById('f-gender').value=emp.gender;

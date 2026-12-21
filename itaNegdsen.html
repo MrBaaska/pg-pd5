@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инженерийн нэгдсэн удирдлага</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>
+:root{--bg:#09111f;--panel:#111c30;--line:rgba(148,163,184,.16);--text:#eef4ff;--muted:#98a8c1;--blue:#60a5fa;--green:#34d399;--yellow:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 85% 5%,rgba(59,130,246,.16),transparent 28rem),var(--bg)}
+.shell{max-width:1500px;margin:auto;padding:24px}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#22d3ee);font-weight:bold}.brand h1{font-size:20px;margin:0}.subtitle{color:var(--muted);font-size:12px;margin-top:3px}.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:11px}select,input{height:40px;border:1px solid var(--line);border-radius:9px;background:#0d1728;color:var(--text);padding:0 10px}select{min-width:190px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:11px;padding:13px;cursor:pointer;font-weight:bold}.tab.active{color:white;border-color:rgba(59,130,246,.7);background:rgba(59,130,246,.18)}.view{display:none}.view.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.card-label{color:var(--muted);font-size:12px}.card-value{margin-top:8px;font-size:25px;font-weight:bold}.blue{color:var(--blue)}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
+.grid-two{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}.panel-title{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:bold}.panel-body{padding:14px}table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}th{color:var(--muted);font-size:11px}.status-list{display:grid;gap:8px}.status-row{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12px}.bar{height:7px;border-radius:99px;background:#0a1322;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:#3b82f6}
+.section-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.section-chip{border:1px solid var(--line);background:#0d1728;border-radius:10px;padding:10px 7px;text-align:center;color:var(--muted);font-size:11px}.section-chip b{display:block;color:var(--text);margin-top:4px;font-size:15px}.badge{display:inline-block;border-radius:999px;padding:4px 8px;background:rgba(251,191,36,.12);color:#fde68a;font-size:11px}.empty{color:var(--muted);padding:24px 10px;text-align:center}
+.section-badge{display:inline-block;border-radius:999px;padding:4px 8px;white-space:nowrap;font-size:11px;font-weight:700}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(4,1fr)}}@media(max-width:600px){.shell{padding:12px}.tabs{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">P5</div><div><h1>Инженерийн нэгдсэн удирдлага</h1><div class="subtitle">21 хэсгийн ирц, ажилтан, тэнцэхгүй дэрийн мэдээлэл</div></div></div>
+  <a class="back" href="index.html">← Нэвтрэх цонх</a>
+</header>
+<div class="toolbar">
+  <div class="field"><label>Хэсэг</label><select id="sectionFilter"><option value="all">Бүх 21 хэсэг</option>
+    <option value="road-1">Замын 1-р хэсэг</option><option value="road-2">Замын 2-р хэсэг</option><option value="road-3">Замын 3-р хэсэг</option><option value="road-4">Замын 4-р хэсэг</option><option value="road-5">Замын 5-р хэсэг</option><option value="road-6">Замын 6-р хэсэг</option><option value="road-7">Замын 7-р хэсэг</option><option value="road-8">Замын 8-р хэсэг</option><option value="road-9">Замын 9-р хэсэг</option><option value="road-10">Замын 10-р хэсэг</option><option value="road-11">Замын 11-р хэсэг</option><option value="road-12">Замын 12-р хэсэг</option><option value="road-13">Замын 13-р хэсэг</option><option value="road-14">Замын 14-р хэсэг</option><option value="road-15">Замын 15-р хэсэг</option><option value="road-16">Замын 16-р хэсэг</option><option value="road-17">Замын 17-р хэсэг</option><option value="road-18">Замын 18-р хэсэг</option><option value="road-19">Замын 19-р хэсэг</option><option value="road-20">Замын 20-р хэсэг</option><option value="road-21">Замын 21-р хэсэг</option>
+  </select></div>
+  <div class="field"><label>Өдөр</label><input type="date" id="dateFilter"></div>
+  <div class="field"><label>Сар</label><select id="monthFilter"><option value="">Бүх сар</option><option value="01">1-р сар</option><option value="02">2-р сар</option><option value="03">3-р сар</option><option value="04">4-р сар</option><option value="05">5-р сар</option><option value="06">6-р сар</option><option value="07">7-р сар</option><option value="08">8-р сар</option><option value="09">9-р сар</option><option value="10">10-р сар</option><option value="11">11-р сар</option><option value="12">12-р сар</option></select></div>
+  <div class="field"><label>Он</label><select id="yearFilter"></select></div>
+</div>
+<div id="dataSourceStatus" class="subtitle" role="status" style="margin:-4px 2px 12px"></div>
+<nav class="tabs"><button class="tab active" data-view="attendance">Өдрийн / сарын ирц</button><button class="tab" data-view="employees">Ажилтны бүртгэл</button><button class="tab" data-view="passport">Паспорт / тэнцэхгүй дэр</button></nav>
+
+<section id="attendanceView" class="view active"><div class="cards" id="attendanceCards"></div><div class="grid-two"><div class="panel"><div class="panel-title">Хэсэг бүрийн ирц</div><div class="panel-body"><div class="section-grid" id="sectionAttendanceGrid"></div></div></div><div class="panel"><div class="panel-title">Ирцийн төлөв</div><div class="panel-body"><div class="status-list" id="attendanceStatusList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Тасалсан, өвчтэй, томилолттой ажилтнууд</div><div class="panel-body" id="attendancePeopleTable"></div></div></section>
+<section id="employeesView" class="view"><div class="cards" id="employeeCards"></div><div class="grid-two"><div class="panel"><div class="panel-title">Хүйсээр ангилсан</div><div class="panel-body"><div class="status-list" id="genderList"></div></div></div><div class="panel"><div class="panel-title">Боловсролоор ангилсан</div><div class="panel-body"><div class="status-list" id="educationList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Албан тушаалаар ангилсан</div><div class="panel-body" id="jobTable"></div></div></section>
+<section id="passportView" class="view"><div class="cards" id="passportCards"></div><div class="panel"><div class="panel-title">Тэнцэхгүй, дараалан тэмдэглэсэн дэрийн цэгүүд</div><div class="panel-body" id="passportTable"></div></div></section>
+</main>
+<script>
+const STATUS={'ажилд':'Ажилд','өвчтэй':'Өвчтэй','тасалсан':'Тасалсан','чөлөөтэй':'Чөлөөтэй','амарсан':'Амарсан','илүү цаг':'Илүү цаг','ээлжийн амралт':'Ээлжийн амралт','томилолт':'Томилолт','бусад':'Бусад'};
+let remoteSectionStates=null;
+let dashboardSupabaseClient=null;
+let sectionRefreshInProgress=false;
+function readJson(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
+const SECTION_KEYS=Array.from({length:21},(_,i)=>`road-${i+1}`);
+function sectionJsonOnly(key,section,fallback){
+ const prefixed=section&&section!=='all'?`ubtz:section:${section}:${key}`:null;
+ if(!prefixed)return fallback;
+ if(remoteSectionStates){
+  const states=remoteSectionStates.get(section);
+  if(!states||!states.has(key))return fallback;
+  const state=states.get(key);
+  if(!state||state.type==='removed')return fallback;
+  if(state.type==='value'){
+   try{return typeof state.value==='string'?JSON.parse(state.value):state.value}catch(e){return fallback}
+  }
+  return fallback;
+ }
+ const value=localStorage.getItem(prefixed);
+ if(value===null)return fallback;
+ try{return JSON.parse(value)}catch(e){return fallback}
+}
+function mergeSectionData(key,fallback){
+ const result=[];
+ const identities=new Set();
+ function addItem(item,section){
+  if(!item||typeof item!=='object')return;
+  const rd=String(item.rd||item.register||item.registration||'').trim();
+  const scoreKey=String(item.scoreKey||'').trim();
+  const name=[item.last,item.first,item.name].filter(Boolean).join(' ').trim();
+  const id=String(item.id||'').trim();
+  const identity=rd ? `rd:${rd}`
+   : scoreKey ? `score:${scoreKey}`
+   : name ? `name:${name}`
+   : id ? `id:${section}:${id}` : '';
+  if(identity && identities.has(identity))return;
+  if(identity)identities.add(identity);
+  result.push({...item,section:item.section||item.sectionKey||item.roadSection||section});
+ }
+ SECTION_KEYS.forEach(section=>{
+  const value=sectionJsonOnly(key,section,fallback);
+  if(Array.isArray(value)){
+   value.forEach(item=>addItem(item,section));
+  }
+ });
+ if(!result.length&&remoteSectionStates===null){
+  const legacy=readJson(key,fallback);
+  if(Array.isArray(legacy))legacy.forEach(item=>addItem(item,item.section||item.sectionKey||item.roadSection||null));
+ }
+ return result;
+}
+function irtEmployees(){
+ const s=document.getElementById('sectionFilter').value;
+ if(s==='all'||s==='engineer')return deduplicateEmployees(mergeSectionData('irts_employees',[]));
+ const v=sectionJsonOnly('irts_employees',s,[]);
+ return deduplicateEmployees(Array.isArray(v)?v.map(e=>({...e,section:s})):[]);
+}
+function registryEmployees(){
+ const s=document.getElementById('sectionFilter').value;
+ if(s==='all'||s==='engineer')return deduplicateEmployees(mergeSectionData('ubtz-employee-registry',mergeSectionData('irts_employees',[])));
+ const r=sectionJsonOnly('ubtz-employee-registry',s,null);
+ if(Array.isArray(r)&&r.length)return deduplicateEmployees(r.map(e=>({...e,section:s})));
+ const irt=sectionJsonOnly('irts_employees',s,[]);
+ return deduplicateEmployees(Array.isArray(irt)?irt.map(e=>({...e,section:s})):[]);
+}
+function sectionOf(e){return e.section||e.sectionKey||e.roadSection||e.sectionId||null}
+function filterSection(items){const s=document.getElementById('sectionFilter').value;if(s==='all'||s==='engineer')return items;return items.filter(e=>sectionOf(e)===s)}
+function deduplicateEmployees(items){
+ const seen=new Set(),result=[];
+ (Array.isArray(items)?items:[]).forEach(item=>{
+  if(!item||typeof item!=='object')return;
+  const rd=String(item.rd||item.register||item.registration||'').trim();
+  const score=String(item.scoreKey||'').trim();
+  const name=[item.last,item.first,item.name].filter(Boolean).join(' ').trim();
+  const id=String(item.id||'').trim();
+  const identity=rd?`rd:${rd}`:score?`score:${score}`:name?`name:${name}`:id?`id:${id}`:'';
+  if(identity&&seen.has(identity))return;
+  if(identity)seen.add(identity);
+  result.push(item);
+ });
+ return result;
+}
+function card(l,v,t){return `<div class="card"><div class="card-label">${l}</div><div class="card-value ${t}">${v}</div></div>`}
+function statusRow(l,v,p){return `<div class="status-row"><span>${l}</span><div class="bar"><i style="width:${p}%"></i></div><b>${v}</b></div>`}
+function setupFilters(){const d=new Date();document.getElementById('dateFilter').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const y=document.getElementById('yearFilter');for(let v=d.getFullYear();v>=d.getFullYear()-5;v--)y.add(new Option(`${v} он`,String(v)));y.value=String(d.getFullYear())}
+function escapeHtml(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function sectionTitle(section){
+ if(section==='engineer')return 'Инженер';
+ const match=String(section||'').match(/^road-(\d+)$/);
+ return match?`Замын ${match[1]}-р хэсэг`:'Хэсэг тодорхойгүй';
+}
+function sectionColorStyle(section){
+ const match=String(section||'').match(/^road-(\d+)$/);
+ const hue=match?(Number(match[1])-1)*137.508%360:section==='engineer'?275:0;
+ return `background-color:hsla(${hue},70%,45%,.22);border:1px solid hsla(${hue},75%,65%,.6);color:hsl(${hue},90%,80%)`;
+}
+function employeeName(employee){
+ return employee.name||[employee.last,employee.first].filter(Boolean).join(' ')||'Нэргүй';
+}
+function buildAttendanceEmployeeIndex(section){
+ const index=new Map();
+ const sections=section==='all'||section==='engineer'?SECTION_KEYS:[section];
+ sections.forEach(sectionKey=>{
+  const stored=sectionJsonOnly('irts_employees',sectionKey,[]);
+  if(Array.isArray(stored)){
+   stored.forEach(employee=>{
+    if(employee&&employee.id!==undefined)index.set(`${sectionKey}:${employee.id}`,employee);
+   });
+  }
+ });
+ if(section!=='all'&&section!=='engineer'){
+  irtEmployees().forEach(employee=>{
+   if(employee.id!==undefined)index.set(`${section}:${employee.id}`,employee);
+  });
+ }
+ return index;
+}
+function renderAttendancePeople(attendanceData,section,date,month,year){
+ const employees=buildAttendanceEmployeeIndex(section);
+ const selectedSection=document.getElementById('sectionFilter').value;
+ const rows=[];
+ Object.entries(attendanceData).forEach(([day,records])=>{
+  if(month){if(!day.startsWith(`${year}-${month}`))return}
+  else if(date){if(day!==date)return}
+  else if(day.slice(0,4)!==year)return;
+  Object.entries(records||{}).forEach(([storedId,status])=>{
+   if(!['тасалсан','өвчтэй','томилолт'].includes(status))return;
+   const encoded=String(storedId).includes(':');
+   const rowSection=encoded?String(storedId).slice(0,String(storedId).lastIndexOf(':')):section;
+   const employeeId=encoded?String(storedId).slice(String(storedId).lastIndexOf(':')+1):String(storedId);
+   if(selectedSection!=='all'&&selectedSection!=='engineer'&&rowSection!==selectedSection)return;
+   const employee=employees.get(`${rowSection}:${employeeId}`);
+   if(!employee)return;
+   rows.push({
+    section:rowSection,
+    name:employeeName(employee),
+     position:normalizeJobCategory(employee.position||employee.job),
+    status:STATUS[status],
+    date:day
+   });
+  });
+ });
+ rows.sort((a,b)=>b.date.localeCompare(a.date)||a.section.localeCompare(b.section));
+ const target=document.getElementById('attendancePeopleTable');
+ target.innerHTML=rows.length
+  ?`<div style="overflow-x:auto"><table><thead><tr><th>Огноо</th><th>Хэсэг</th><th>Нэр</th><th>Албан тушаал</th><th>Төлөв</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${escapeHtml(row.date)}</td><td><span class="section-badge" style="${sectionColorStyle(row.section)}">${escapeHtml(sectionTitle(row.section))}</span></td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.position)}</td><td>${escapeHtml(row.status)}</td></tr>`).join('')}</tbody></table></div>`
+  :'<div class="empty">Сонгосон хугацаанд тасалсан, өвчтэй эсвэл томилолттой ажилтан алга.</div>';
+}
+function getSectionAttendanceState(sectionKey){
+ const storedEmployees=sectionJsonOnly('irts_employees',sectionKey,[]);
+ const storedAttendance=sectionJsonOnly('irts_attendance',sectionKey,{});
+ return {
+  employees:deduplicateEmployees(Array.isArray(storedEmployees)?storedEmployees:[]),
+  attendance:storedAttendance&&typeof storedAttendance==='object'?storedAttendance:{}
+ };
+}
+function calculateSectionAttendance(state,date,month,year){
+ const counts={};Object.keys(STATUS).forEach(key=>counts[key]=0);
+ const employeesById=new Map(state.employees
+  .filter(employee=>employee&&employee.id!==undefined)
+  .map(employee=>[String(employee.id),employee]));
+ if(date&&!month&&employeesById.size){
+  const day=state.attendance[date]||{};
+  employeesById.forEach((employee,id)=>{
+   const status=day[id]||'ажилд';
+   counts[STATUS[status]?status:'бусад']++;
+  });
+  return counts;
+ }
+ Object.entries(state.attendance).forEach(([day,records])=>{
+  if(month){if(!day.startsWith(`${year}-${month}`))return}
+  else if(date){if(day!==date)return}
+  else if(!day.startsWith(String(year)))return;
+  Object.entries(records||{}).forEach(([id,status])=>{
+   if(!status)return;
+   if(employeesById.size&&!employeesById.has(String(id)))return;
+   counts[STATUS[status]?status:'бусад']++;
+  });
+ });
+ return counts;
+}
+function renderAttendance(){
+ const section=document.getElementById('sectionFilter').value;
+ const date=document.getElementById('dateFilter').value,month=document.getElementById('monthFilter').value,year=document.getElementById('yearFilter').value;
+ const attendanceData={};
+ const counts={};Object.keys(STATUS).forEach(k=>counts[k]=0);
+ const sectionStates=new Map();
+ SECTION_KEYS.forEach(sectionKey=>{
+  const state=getSectionAttendanceState(sectionKey);
+  sectionStates.set(sectionKey,state);
+  Object.entries(state.attendance).forEach(([day,records])=>{
+   if(!records||typeof records!=='object')return;
+   if(!Object.prototype.hasOwnProperty.call(attendanceData,day))attendanceData[day]={};
+   Object.entries(records).forEach(([id,status])=>{
+    attendanceData[day][`${sectionKey}:${id}`]=status;
+   });
+  });
+ });
+ const activeSections=section==='all'||section==='engineer'?SECTION_KEYS:[section];
+ activeSections.forEach(sectionKey=>{
+  const state=sectionStates.get(sectionKey)||getSectionAttendanceState(sectionKey);
+  const sectionCounts=calculateSectionAttendance(state,date,month,year);
+  Object.keys(counts).forEach(key=>counts[key]+=sectionCounts[key]||0);
+ });
+ const total=Object.values(counts).reduce((a,b)=>a+b,0),present=(counts['ажилд']||0)+(counts['илүү цаг']||0),absent=counts['тасалсан']||0,sick=counts['өвчтэй']||0,leave=(counts['чөлөөтэй']||0)+(counts['ээлжийн амралт']||0);
+ document.getElementById('attendanceCards').innerHTML=card('Нийт бүртгэлтэй',total,'blue')+card('Ажилд / илүү цаг',present,'green')+card('Тасалсан',absent,'red')+card('Өвчтэй / чөлөө',sick+leave,'yellow');
+ const max=Math.max(...Object.values(counts),1);document.getElementById('attendanceStatusList').innerHTML=Object.entries(counts).map(([k,v])=>statusRow(STATUS[k]||k,v,v/max*100)).join('');
+ renderAttendancePeople(attendanceData,section,date,month,year);
+ document.getElementById('sectionAttendanceGrid').innerHTML=SECTION_KEYS.map(sectionKey=>{
+  const sectionCounts=calculateSectionAttendance(sectionStates.get(sectionKey),date,month,year);
+  const count=Object.values(sectionCounts).reduce((sum,value)=>sum+value,0);
+  const number=sectionKey.slice(5);
+  const selected=section===sectionKey?' aria-current="true"':'';
+  return `<div class="section-chip"${selected}>${number}-р хэсэг<b>${count}</b></div>`;
+ }).join('');
+}
+function group(items,getter){const r={};items.forEach(e=>{const k=String(getter(e)||'Тодорхойгүй').trim()||'Тодорхойгүй';r[k]=(r[k]||0)+1});return Object.entries(r).sort((a,b)=>b[1]-a[1])}
+const JOB_CATEGORIES=[
+ 'Ахлах мастер',
+ 'Замын мастер',
+ 'Шалгалтын бригад',
+ 'Ажлын бригад',
+ 'Зам сумын бригад',
+ 'Ахлах замчин',
+ 'Замчин',
+ 'Гармын жижүүр',
+ 'Жолооч',
+ 'Тор заагч',
+ 'Ус олгогч',
+ 'Тогооч',
+ 'Дагалдан'
+];
+function normalizeJobCategory(value){
+ const normalized=String(value||'').trim().toLocaleLowerCase('mn')
+  .replace(/[–—]/g,'-').replace(/\s+/g,' ');
+ if(!normalized)return 'Ангилагдаагүй / бусад';
+ if(/^замчин(?:[\s-]*\d+)?$/.test(normalized))return 'Замчин';
+ if(/^ахлах\s+замчин$/.test(normalized))return 'Ахлах замчин';
+ if(/^замын\s+мастер$/.test(normalized))return 'Замын мастер';
+ if(/^ахлах\s+мастер$/.test(normalized))return 'Ахлах мастер';
+ if(/^шалгалтын\s+бригад$/.test(normalized))return 'Шалгалтын бригад';
+ if(/^ажлын\s+бригад(?:[\s-]*\d+)?$/.test(normalized))return 'Ажлын бригад';
+ if(/^зам\s+сумын\s+бригад$/.test(normalized))return 'Зам сумын бригад';
+ if(/^гармын\s+жижүүр$/.test(normalized)||/^г\s*[\\/]\s*ж$/.test(normalized))return 'Гармын жижүүр';
+ if(/^жолооч$/.test(normalized))return 'Жолооч';
+ if(/^тор\s+(?:заагч|засагч)$/.test(normalized))return 'Тор заагч';
+ if(/^ус\s+олгогч$/.test(normalized))return 'Ус олгогч';
+ if(/^тогооч$/.test(normalized))return 'Тогооч';
+ if(/^дагалдан$/.test(normalized))return 'Дагалдан';
+ return 'Ангилагдаагүй / бусад';
+}
+function renderEmployees(){
+ const employees=deduplicateEmployees(filterSection(registryEmployees()));
+ const male=employees.filter(e=>(e.gender||'Эр')==='Эр').length;
+ const female=employees.filter(e=>e.gender==='Эм').length;
+ const jobs=new Set(employees.map(e=>e.job||e.position).filter(Boolean)).size;
+ document.getElementById('employeeCards').innerHTML=card('Нийт ажилтан',employees.length,'blue')+card('Эрэгтэй',male,'green')+card('Эмэгтэй',female,'yellow')+card('Албан тушаалын төрөл',jobs,'red');
+ const genderMax=Math.max(male,female,1);document.getElementById('genderList').innerHTML=statusRow('Эр',male,male/genderMax*100)+statusRow('Эм',female,female/genderMax*100);
+ const edu=group(employees,e=>e.edu||e.education),eduMax=Math.max(...edu.map(x=>x[1]),1);document.getElementById('educationList').innerHTML=edu.length?edu.map(([l,v])=>statusRow(l,v,v/eduMax*100)).join(''):'<div class="empty">Боловсролын өгөгдөл алга</div>';
+ const jobCounts={};
+ employees.forEach(employee=>{
+  const category=normalizeJobCategory(employee.job||employee.position);
+  jobCounts[category]=(jobCounts[category]||0)+1;
+ });
+ const jobRows=JOB_CATEGORIES.filter(category=>jobCounts[category])
+  .map(category=>[category,jobCounts[category]]);
+ if(jobCounts['Ангилагдаагүй / бусад'])jobRows.push(['Ангилагдаагүй / бусад',jobCounts['Ангилагдаагүй / бусад']]);
+ document.getElementById('jobTable').innerHTML=jobRows.length
+  ?`<table><thead><tr><th>Мэргэжлийн ангилал</th><th>Ажилтны тоо</th></tr></thead><tbody>${jobRows.map(([label,count])=>`<tr><td>${label}</td><td><b>${count}</b></td></tr>`).join('')}</tbody></table><div class="subtitle" style="padding-top:10px">Тодорхой жагсаалтад тохироогүй албан тушаалыг “Ангилагдаагүй / бусад” гэж нэгтгэв.</div>`
+  :'<div class="empty">Албан тушаалын өгөгдөл алга</div>';
+}
+function passportRows(){
+ const section=document.getElementById('sectionFilter').value;
+ const states=[];
+ if(section==='all'||section==='engineer'){
+  SECTION_KEYS.forEach(s=>states.push({section:s,state:sectionJsonOnly('pu5_passport_inspection_v1',s,{})}));
+ }else{
+  states.push({section,state:sectionJsonOnly('pu5_passport_inspection_v1',section,{})});
+ }
+ const rows=[];
+ states.forEach(function(entryState){
+  const state=entryState.state||{};
+  const sequences=state.sequenceSelections||{};
+  const replacements=state.replaceSelections||{};
+  Object.entries(sequences).forEach(function(sequenceEntry){
+   const key=sequenceEntry[0];
+   const raw=sequenceEntry[1];
+   const match=String(key).match(/^(.+)-(\d+)$/);
+   if(!match)return;
+   const km=match[1];
+   const stage=match[2];
+   const entries=Array.isArray(raw)?raw:[raw];
+   entries.forEach(function(entry,entryIndex){
+    const points=Array.isArray(entry.points)?[...entry.points].sort((a,b)=>a-b):[];
+    for(let i=0;i<points.length;){
+     let j=i;
+     while(j+1<points.length&&points[j+1]===points[j]+1)j++;
+     if(j-i+1>=2){
+      const start=points[i];
+      const end=points[j];
+      const run=[];
+      for(let p=start;p<=end;p++)run.push(p);
+      const runKey=`${km}|${stage}|${entryIndex+1}|${start}|${end}`;
+      const selected=Array.isArray(replacements[runKey])?replacements[runKey]:[];
+      rows.push({km,stage,entry:entryIndex+1,start,end,points:run,selected,section:entryState.section});
+     }
+     i=j+1;
+    }
+   });
+  });
+ });
+ return rows;
+}
+function renderPassport(){
+ const rows=passportRows(),replaceCount=rows.reduce((a,r)=>a+r.selected.length,0),kmCount=new Set(rows.map(r=>r.km)).size;
+ document.getElementById('passportCards').innerHTML=card('Дараалан цэгийн багц',rows.length,'yellow')+card('Сонгосон солих дэр',replaceCount,'red')+card('Хамрагдсан КМ',kmCount,'blue');
+ document.getElementById('passportTable').innerHTML=rows.length?`<table><thead><tr><th>Хэсэг</th><th>КМ</th><th>Бүртгэл / үе</th><th>Дараалсан цэг</th><th>Солих цэг</th><th>Ангилал</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.section}</td><td><b>${r.km} КМ</b></td><td>${r.stage}-р үе / #${r.entry}</td><td>${r.points.join(', ')}</td><td>${r.selected.length?r.selected.join(', '):'<span class="subtitle">Сонгосон тоо алга</span>'}</td><td><span class="badge">${r.points.length} цэг</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Тэнцэхгүй дараалан цэгийн бүртгэл алга</div>'
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.view+'View').classList.add('active')}));
+function renderAll(){renderAttendance();renderEmployees();renderPassport()}
+async function refreshSectionData(){
+ if(sectionRefreshInProgress)return;
+ sectionRefreshInProgress=true;
+ const status=document.getElementById('dataSourceStatus');
+ try{
+  const config=window.SUPABASE_CONFIG;
+  if(!window.supabase||!config||!config.url||!config.anonKey||
+   config.url.includes('YOUR_PROJECT_ID')||config.anonKey.includes('YOUR_SUPABASE_ANON_KEY')){
+   throw new Error('Supabase тохиргоо олдсонгүй.');
+  }
+  if(!dashboardSupabaseClient)dashboardSupabaseClient=window.supabase.createClient(config.url,config.anonKey);
+  const {data,error}=await dashboardSupabaseClient
+   .from('section_autosave_entries')
+   .select('section_key, state_key, state')
+   .in('section_key',SECTION_KEYS)
+   .eq('frame_path','__localStorage__');
+  if(error)throw error;
+  const nextStates=new Map(SECTION_KEYS.map(section=>[section,new Map()]));
+  (data||[]).forEach(entry=>{
+   const sectionStates=nextStates.get(entry.section_key);
+   if(sectionStates)sectionStates.set(entry.state_key,entry.state);
+  });
+  remoteSectionStates=nextStates;
+  status.textContent=`Supabase-ээс ${SECTION_KEYS.length} хэсгийн хамгийн сүүлийн мэдээллийг татлаа.`;
+  status.style.color='var(--green)';
+ }catch(error){
+  console.error('Хэсгүүдийн мэдээллийг Supabase-ээс шинэчилж чадсангүй:',error);
+  status.textContent=remoteSectionStates
+   ?'Supabase холболт тасарлаа. Сүүлд амжилттай татсан мэдээллийг харуулж байна.'
+   :'Supabase мэдээлэл уншигдсангүй. Энэ төхөөрөмжид хадгалсан мэдээллийг л харуулж байна.';
+  status.style.color='var(--yellow)';
+ }finally{
+  sectionRefreshInProgress=false;
+  renderAll();
+ }
+}
+['sectionFilter','dateFilter','monthFilter','yearFilter'].forEach(id=>document.getElementById(id).addEventListener('change',renderAll));
+window.addEventListener('storage',function(event){
+ if(event.key&&(event.key.startsWith('ubtz:section:')||
+  ['irts_employees','irts_attendance','irts_req','ubtz-employee-registry','pu5_passport_inspection_v1'].includes(event.key))){
+  refreshSectionData();
+ }
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)renderAll()});
+setupFilters();
+document.getElementById('dataSourceStatus').textContent='Хэсгүүдийн мэдээллийг уншиж байна...';
+refreshSectionData();
+setInterval(refreshSectionData,10000);
+</script>
+</body>
+</html>
