@@ -2,6 +2,7 @@
   const REGISTRY_KEY = 'ubtz-employee-registry';
   const ATTENDANCE_KEY = 'irts_employees';
   const SYNC_VERSION_KEY = 'ubtz-employee-directory-sync';
+  const ACTIVE_SECTION_KEY = 'ubtz:active-section-key';
 
   function readArray(key) {
     const raw = localStorage.getItem(key);
@@ -63,6 +64,84 @@
       .trim()
       .toLocaleUpperCase('mn')
       .replace(/\s+/g, '');
+  }
+
+  function employeeNameKey(employee) {
+    const fullName = [employee.last, employee.first].filter(hasValue).join(' ');
+    return normalizeName(fullName || employee.name || '');
+  }
+
+  function matchesBundledRecord(record, bundledRecord) {
+    const recordName = employeeNameKey(record);
+    const bundledName = employeeNameKey(bundledRecord);
+    if (!recordName || recordName !== bundledName) return false;
+
+    const recordRegistration = registration(record);
+    const bundledRegistration = registration(bundledRecord);
+    if (recordRegistration && bundledRegistration &&
+        recordRegistration !== bundledRegistration) {
+      return false;
+    }
+
+    const recordAge = Number(record.age);
+    const bundledAge = Number(bundledRecord.age);
+    const sameAge = Number.isFinite(recordAge) &&
+      Number.isFinite(bundledAge) &&
+      recordAge === bundledAge;
+    const recordGender = normalizeName(record.gender);
+    const bundledGender = normalizeName(bundledRecord.gender);
+    const sameGender = recordGender && bundledGender &&
+      recordGender === bundledGender;
+    const recordPosition = normalizeName(firstValue(record.job, record.position));
+    const bundledPosition = normalizeName(firstValue(bundledRecord.job, bundledRecord.position));
+    const samePosition = recordPosition && bundledPosition &&
+      recordPosition === bundledPosition;
+    return sameAge && sameGender && samePosition;
+  }
+
+  function isSectionScoped() {
+    return window.parent !== window &&
+      Boolean(window.sessionStorage.getItem(ACTIVE_SECTION_KEY));
+  }
+
+  function removeBundledDefaults(key, records, bundledRecords, relatedRecords) {
+    if (records === null || !Array.isArray(bundledRecords) || !bundledRecords.length) {
+      return records;
+    }
+    const filtered = records.filter(record => {
+      const linkedRecord = record.syncId && Array.isArray(relatedRecords)
+        ? relatedRecords.find(candidate => candidate.syncId === record.syncId)
+        : null;
+      if (linkedRecord &&
+          !bundledRecords.some(bundledRecord =>
+            matchesBundledRecord(linkedRecord, bundledRecord)
+          )) {
+        return true;
+      }
+      return !bundledRecords.some(bundledRecord =>
+        matchesBundledRecord(record, bundledRecord)
+      );
+    });
+    if (filtered.length !== records.length) {
+      writeArray(key, filtered);
+    }
+    return filtered;
+  }
+
+  function readEmployeeStores(bundledRecords, sectionScoped) {
+    let registry = readArray(REGISTRY_KEY);
+    let attendance = readArray(ATTENDANCE_KEY);
+    if (sectionScoped) {
+      const originalRegistry = registry;
+      registry = removeBundledDefaults(REGISTRY_KEY, registry, bundledRecords);
+      attendance = removeBundledDefaults(
+        ATTENDANCE_KEY,
+        attendance,
+        bundledRecords,
+        originalRegistry
+      );
+    }
+    return { registry, attendance };
   }
 
   function findMatch(employee, candidates, used) {
@@ -300,37 +379,41 @@
   }
 
   function initializeFromRegistry(defaultRecords) {
-    const registry = readArray(REGISTRY_KEY);
-    const attendance = readArray(ATTENDANCE_KEY);
+    const sectionScoped = isSectionScoped();
+    const stores = readEmployeeStores(defaultRecords, sectionScoped);
+    const registry = stores.registry;
+    const attendance = stores.attendance;
     const initialized = localStorage.getItem(SYNC_VERSION_KEY) === '1';
 
     if (initialized) {
       if (registry !== null) return syncFromRegistry(registry);
       if (attendance !== null) return syncFromAttendance(attendance);
-      return syncFromRegistry(defaultRecords);
+      return syncFromRegistry(sectionScoped ? [] : defaultRecords);
     }
     if (registry !== null && attendance !== null) return reconcileInitial(registry, attendance);
     if (attendance !== null) return syncFromAttendance(attendance);
     if (registry !== null) return syncFromRegistry(registry);
-    return syncFromRegistry(defaultRecords);
+    return syncFromRegistry(sectionScoped ? [] : defaultRecords);
   }
 
   function initializeAttendance(defaultRecords) {
-    const registry = readArray(REGISTRY_KEY);
-    const attendance = readArray(ATTENDANCE_KEY);
+    const sectionScoped = isSectionScoped();
+    const stores = readEmployeeStores(defaultRecords, sectionScoped);
+    const registry = stores.registry;
+    const attendance = stores.attendance;
     const initialized = localStorage.getItem(SYNC_VERSION_KEY) === '1';
 
     if (initialized) {
       if (attendance !== null) return syncFromAttendance(attendance).attendance;
       if (registry !== null) return syncFromRegistry(registry).attendance;
-      return syncFromAttendance(defaultRecords).attendance;
+      return syncFromAttendance(sectionScoped ? [] : defaultRecords).attendance;
     }
     if (registry !== null && attendance !== null) {
       return reconcileInitial(registry, attendance).attendance;
     }
     if (attendance !== null) return syncFromAttendance(attendance).attendance;
     if (registry !== null) return syncFromRegistry(registry).attendance;
-    return syncFromAttendance(defaultRecords).attendance;
+    return syncFromAttendance(sectionScoped ? [] : defaultRecords).attendance;
   }
 
   window.EmployeeDirectorySync = {

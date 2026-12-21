@@ -732,7 +732,7 @@
         function persistEmployees(mode = 'registry') {
             try {
                 const synchronized = mode === 'initialize'
-                    ? window.EmployeeDirectorySync.initializeFromRegistry(employees)
+                    ? window.EmployeeDirectorySync.initializeFromRegistry(defaultEmployees)
                     : window.EmployeeDirectorySync.syncFromRegistry(employees);
                 employees.splice(0, employees.length, ...synchronized.registry);
             } catch (err) {
