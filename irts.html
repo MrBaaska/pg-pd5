@@ -2,6 +2,7 @@
 <html lang="mn">
 <head>
     <script src="section-storage.js"></script>
+    <script src="employee-sync.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ирц Бүртгэлийн Систем</title>
@@ -777,7 +778,7 @@ const DEFAULT_EMPLOYEES = [
   {id:20, position:"Замчин",                     name:"Ч. Давааням",      age:25, experience:2,  gender:"Эр"},
 ];
 
-let employees  = JSON.parse(localStorage.getItem('irts_employees')  || 'null') || DEFAULT_EMPLOYEES;
+let employees  = window.EmployeeDirectorySync.initializeAttendance(DEFAULT_EMPLOYEES);
 
 function loadAttendance(){
   try{
@@ -809,9 +810,13 @@ let summaryMonth = new Date().getMonth() + 1; // 1-based
 // HELPERS
 // ════════════════════════════════════════════════════════
 function saveAll(){
-  localStorage.setItem('irts_employees',  JSON.stringify(employees));
   localStorage.setItem('irts_attendance', JSON.stringify(attendance));
   localStorage.setItem('irts_req',        JSON.stringify(reqStaff));
+}
+function saveEmployeeDirectory(){
+  const synchronized=window.EmployeeDirectorySync.syncFromAttendance(employees);
+  employees=synchronized.attendance;
+  nextId=employees.reduce((max,employee)=>Math.max(max,Number(employee.id)||0),0)+1;
 }
 function todayStr(){ return new Date().toISOString().split('T')[0]; }
 function fmtDate(d){ if(!d)return''; const [y,m,day]=d.split('-'); return `${y}.${m}.${day}`; }
@@ -1283,6 +1288,7 @@ function saveEmployee(){
   } else {
     employees.push({id:nextId++, position:pos, name, age, experience:exp, gender});
   }
+  saveEmployeeDirectory();
   saveAll();
   closeModal();
   showToast(editingEmpId?'Засагдлаа':'Ажилтан нэмэгдлээ');
@@ -1293,6 +1299,7 @@ function saveEmployee(){
 function deleteEmployee(id){
   if(!confirm('Энэ ажилтны бүртгэлийг устгах уу?')) return;
   employees=employees.filter(e=>e.id!==id);
+  saveEmployeeDirectory();
   saveAll();
   renderDaily();
   if(currentView==='summary') renderSummaryTable();

@@ -2,6 +2,7 @@
 <html lang="mn">
 <head>
     <script src="section-storage.js"></script>
+    <script src="employee-sync.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ажилтнуудын бүртгэл</title>
@@ -728,11 +729,15 @@
                 `<option value="${job}" ${job === currentValue ? 'selected' : ''}>${job}</option>`
             ).join('');
         }
-        function persistEmployees() {
+        function persistEmployees(mode = 'registry') {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(employees));
+                const synchronized = mode === 'initialize'
+                    ? window.EmployeeDirectorySync.initializeFromRegistry(employees)
+                    : window.EmployeeDirectorySync.syncFromRegistry(employees);
+                employees.splice(0, employees.length, ...synchronized.registry);
             } catch (err) {
-                console.warn('Unable to persist employees', err);
+                console.error('Unable to synchronize employee records', err);
+                throw err;
             }
         }
         employees.forEach((emp, index) => {
@@ -760,7 +765,7 @@
                 emp.scoreKey = fallback.trim().replace(/\s+/g, '-');
             }
         });
-        persistEmployees();
+        persistEmployees('initialize');
 
         const genderChartEl = document.getElementById('genderChart');
         const ageChartEl = document.getElementById('ageChart');
