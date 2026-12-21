@@ -690,6 +690,35 @@
             'Дагалдан',
             'Мастер'
         ];
+        const educationOptions = [
+            'Тусгай дунд',
+            'Бүрэн дунд',
+            'Техникч',
+            'Бакалавр',
+            'Магистр',
+            'Доктор'
+        ];
+        function escapeOptionText(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
+        }
+        function getEducationOptionsHtml(currentValue) {
+            const selectedValue = String(currentValue || '');
+            const options = [...educationOptions];
+            if (selectedValue && !options.includes(selectedValue)) {
+                options.push(selectedValue);
+            }
+            return `<option value="" ${selectedValue ? '' : 'selected'}>-- Сонгох --</option>` +
+                options.map(education => {
+                    const safeEducation = escapeOptionText(education);
+                    return `<option value="${safeEducation}" ${education === selectedValue ? 'selected' : ''}>${safeEducation}</option>`;
+                }).join('');
+        }
         function getJobOptionsHtml(currentValue) {
             const options = [...jobOptions];
             if (currentValue && !options.includes(currentValue)) {
@@ -1059,7 +1088,9 @@
                     </div>
                     <div class="info-item">
                         <span class="label">Боловсрол</span>
-                        <input type="text" id="editEdu" value="${emp.edu}" class="value">
+                        <select id="editEdu" class="value">
+                            ${getEducationOptionsHtml(emp.edu)}
+                        </select>
                     </div>
                     <div class="info-item">
                         <span class="label">Хүүхэд</span>
@@ -1184,7 +1215,9 @@
                     </div>
                     <div class="info-item">
                         <span class="label">Боловсрол</span>
-                        <input type="text" id="addEdu" class="value">
+                        <select id="addEdu" class="value">
+                            ${getEducationOptionsHtml('')}
+                        </select>
                     </div>
                     <div class="info-item">
                         <span class="label">Хүүхэд</span>

@@ -11,12 +11,24 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 85% 5%,rgba(59,130,246,.16),transparent 28rem),var(--bg)}
 .shell{max-width:1500px;margin:auto;padding:24px}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#22d3ee);font-weight:bold}.brand h1{font-size:20px;margin:0}.subtitle{color:var(--muted);font-size:12px;margin-top:3px}.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:11px}select,input{height:40px;border:1px solid var(--line);border-radius:9px;background:#0d1728;color:var(--text);padding:0 10px}select{min-width:190px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:11px;padding:13px;cursor:pointer;font-weight:bold}.tab.active{color:white;border-color:rgba(59,130,246,.7);background:rgba(59,130,246,.18)}.view{display:none}.view.active{display:block}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:11px;padding:13px;cursor:pointer;font-weight:bold}.tab.active{color:white;border-color:rgba(59,130,246,.7);background:rgba(59,130,246,.18)}.view{display:none}.view.active{display:block}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.card-label{color:var(--muted);font-size:12px}.card-value{margin-top:8px;font-size:25px;font-weight:bold}.blue{color:var(--blue)}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
 .grid-two{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}.panel-title{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:bold}.panel-body{padding:14px}table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}th{color:var(--muted);font-size:11px}.status-list{display:grid;gap:8px}.status-row{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12px}.bar{height:7px;border-radius:99px;background:#0a1322;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:#3b82f6}
 .section-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.section-chip{border:1px solid var(--line);background:#0d1728;border-radius:10px;padding:10px 7px;text-align:center;color:var(--muted);font-size:11px}.section-chip b{display:block;color:var(--text);margin-top:4px;font-size:15px}.badge{display:inline-block;border-radius:999px;padding:4px 8px;background:rgba(251,191,36,.12);color:#fde68a;font-size:11px}.empty{color:var(--muted);padding:24px 10px;text-align:center}
+.passport-total th{background:rgba(96,165,250,.14);color:#bfdbfe;font-size:13px;font-weight:800;border-top:2px solid #60a5fa;border-bottom:0}
 .section-badge{display:inline-block;border-radius:999px;padding:4px 8px;white-space:nowrap;font-size:11px;font-weight:700}
-@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(4,1fr)}}@media(max-width:600px){.shell{padding:12px}.tabs{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(3,1fr)}}
+.summary-board{margin-top:4px;border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:14px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.summary-top{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.summary-metric,.summary-card{border:1px solid var(--line);border-radius:9px;background:#0d1728;padding:12px}
+.summary-metric .n{font-size:21px;font-weight:700;color:var(--text)}
+.summary-metric .l{margin-top:4px;color:var(--muted);font-size:11px}
+.summary-card h3{margin:0 0 10px;color:var(--muted);font-size:12px}
+.summary-card.profile{grid-column:1/span 6}.summary-card.mark{grid-column:7/span 3}.summary-card.direction{grid-column:10/span 3}.summary-card.design{grid-column:1/span 6}.summary-card.operation{grid-column:7/-1}
+.bar-list{display:flex;flex-direction:column;gap:8px}
+.bar-item{display:grid;grid-template-columns:minmax(64px,120px) 1fr auto;align-items:center;gap:8px;font-size:11px}
+.bar-label{overflow-wrap:anywhere;color:var(--text)}.bar-track{height:8px;border-radius:99px;background:#09111f;overflow:hidden}.bar-fill{height:100%;border-radius:99px;background:#60a5fa}.bar-fill.warm{background:#fbbf24}.bar-fill.green{background:#34d399}.bar-fill.pink{background:#fb7185}.bar-count{color:var(--muted);white-space:nowrap}.bar-empty{color:var(--muted);font-size:12px;padding:8px 0}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(4,1fr)}.summary-card.profile,.summary-card.design{grid-column:1/span 6}.summary-card.mark,.summary-card.direction,.summary-card.operation{grid-column:7/-1}}
+@media(max-width:600px){.shell{padding:12px}.tabs{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.section-grid{grid-template-columns:repeat(3,1fr)}.summary-board{grid-template-columns:1fr}.summary-top,.summary-card.profile,.summary-card.mark,.summary-card.direction,.summary-card.design,.summary-card.operation{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -34,11 +46,24 @@
   <div class="field"><label>Он</label><select id="yearFilter"></select></div>
 </div>
 <div id="dataSourceStatus" class="subtitle" role="status" style="margin:-4px 2px 12px"></div>
-<nav class="tabs"><button class="tab active" data-view="attendance">Өдрийн / сарын ирц</button><button class="tab" data-view="employees">Ажилтны бүртгэл</button><button class="tab" data-view="passport">Паспорт / тэнцэхгүй дэр</button></nav>
+<nav class="tabs"><button class="tab active" data-view="attendance">Өдрийн / сарын ирц</button><button class="tab" data-view="employees">Ажилтны бүртгэл</button><button class="tab" data-view="passport">Паспорт / тэнцэхгүй дэр</button><button class="tab" data-view="survey">С/Ш судалгаа</button></nav>
 
 <section id="attendanceView" class="view active"><div class="cards" id="attendanceCards"></div><div class="grid-two"><div class="panel"><div class="panel-title">Хэсэг бүрийн ирц</div><div class="panel-body"><div class="section-grid" id="sectionAttendanceGrid"></div></div></div><div class="panel"><div class="panel-title">Ирцийн төлөв</div><div class="panel-body"><div class="status-list" id="attendanceStatusList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Тасалсан, өвчтэй, томилолттой ажилтнууд</div><div class="panel-body" id="attendancePeopleTable"></div></div></section>
 <section id="employeesView" class="view"><div class="cards" id="employeeCards"></div><div class="grid-two"><div><div class="panel"><div class="panel-title">Хүйсээр ангилсан</div><div class="panel-body"><div class="status-list" id="genderList"></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Насны ангилал</div><div class="panel-body"><div class="status-list" id="ageList"></div></div></div></div><div class="panel"><div class="panel-title">Боловсролоор ангилсан</div><div class="panel-body"><div class="status-list" id="educationList"></div></div></div></div><div class="panel" style="margin-top:14px"><div class="panel-title">Албан тушаалаар ангилсан</div><div class="panel-body" id="jobTable"></div></div></section>
 <section id="passportView" class="view"><div class="cards" id="passportCards"></div><div class="panel"><div class="panel-title">Тэнцэхгүй, дараалан тэмдэглэсэн дэрийн цэгүүд</div><div class="panel-body" id="passportTable"></div></div></section>
+<section id="surveyView" class="view"><section class="summary-board" aria-label="Өгөгдлийн хураангуй график">
+ <div class="summary-top">
+  <div class="summary-metric"><div class="n" id="stat-r65">0</div><div class="l">P65</div></div>
+  <div class="summary-metric"><div class="n" id="stat-r50">0</div><div class="l">P50</div></div>
+  <div class="summary-metric"><div class="n" id="stat-r43">0</div><div class="l">P43</div></div>
+  <div class="summary-metric"><div class="n" id="stat-total-items">0</div><div class="l">Нийт бүртгэл</div></div>
+ </div>
+ <article class="summary-card profile"><h3>Зам төмрийн маяг</h3><div id="chart-profile" class="bar-list"></div></article>
+ <article class="summary-card mark"><h3>Зүрхэвчийн марк</h3><div id="chart-mark" class="bar-list"></div></article>
+ <article class="summary-card direction"><h3>Сумын чиглэл</h3><div id="chart-direction" class="bar-list"></div></article>
+ <article class="summary-card design"><h3>Зүрхэвчийн хийц</h3><div id="chart-design" class="bar-list"></div></article>
+ <article class="summary-card operation"><h3>Ажиллах төрөл</h3><div id="chart-operation" class="bar-list"></div></article>
+</section></section>
 </main>
 <script>
 const STATUS={'ажилд':'Ажилд','өвчтэй':'Өвчтэй','тасалсан':'Тасалсан','чөлөөтэй':'Чөлөөтэй','амарсан':'Амарсан','илүү цаг':'Илүү цаг','ээлжийн амралт':'Ээлжийн амралт','томилолт':'Томилолт','бусад':'Бусад'};
@@ -295,6 +320,18 @@ function normalizeJobCategory(value){
  if(/^дагалдан$/.test(normalized))return 'Дагалдан';
  return 'Ангилагдаагүй / бусад';
 }
+function normalizeEducation(value){
+ const normalized=String(value||'').trim().toLocaleLowerCase('mn').replace(/\s+/g,' ');
+ if(!normalized)return 'Тодорхойгүй';
+ if(normalized==='тусгай дунд')return 'Тусгай дунд';
+ if(normalized==='бүрэн дунд')return 'Бүрэн дунд';
+ if(normalized==='бүрэн бус дунд')return 'Бүрэн бус дунд';
+ if(normalized.includes('техникч'))return 'Техникч';
+ if(normalized==='бакалавр'||normalized==='дээд'||normalized==='дээд боловсрол')return 'Бакалавр';
+ if(normalized==='магистр')return 'Магистр';
+ if(normalized==='доктор')return 'Доктор';
+ return 'Бусад';
+}
 function renderEmployees(){
  const employees=deduplicateEmployees(filterSection(registryEmployees()));
  const male=employees.filter(e=>(e.gender||'Эр')==='Эр').length;
@@ -302,7 +339,7 @@ function renderEmployees(){
  const jobs=new Set(employees.map(e=>e.job||e.position).filter(Boolean)).size;
  document.getElementById('employeeCards').innerHTML=card('Нийт ажилтан',employees.length,'blue')+card('Эрэгтэй',male,'green')+card('Эмэгтэй',female,'yellow')+card('Албан тушаалын төрөл',jobs,'red');
  const genderMax=Math.max(male,female,1);document.getElementById('genderList').innerHTML=statusRow('Эр',male,male/genderMax*100)+statusRow('Эм',female,female/genderMax*100);
- const edu=group(employees,e=>e.edu||e.education),eduMax=Math.max(...edu.map(x=>x[1]),1);document.getElementById('educationList').innerHTML=edu.length?edu.map(([l,v])=>statusRow(l,v,v/eduMax*100)).join(''):'<div class="empty">Боловсролын өгөгдөл алга</div>';
+ const edu=group(employees,e=>normalizeEducation(e.edu||e.education)),eduMax=Math.max(...edu.map(x=>x[1]),1);document.getElementById('educationList').innerHTML=edu.length?edu.map(([l,v])=>statusRow(l,v,v/eduMax*100)).join(''):'<div class="empty">Боловсролын өгөгдөл алга</div>';
  const ageGroupLabels=['18-аас доош','18-29','30-39','40-49','50-59','60+','Тодорхойгүй'];
  const ageCounts=Object.fromEntries(ageGroupLabels.map(label=>[label,0]));
  const ageByIdentity=new Map();
@@ -343,12 +380,13 @@ function renderEmployees(){
    :age<30?'18-29'
    :age<40?'30-39'
    :age<50?'40-49'
-   :age<60?'50-59':'60+';
+   :age<60?'50-59'
+   :age<50?'60-65':'60+';
   ageCounts[label]++;
  });
  const ageMax=Math.max(...Object.values(ageCounts),1);
  document.getElementById('ageList').innerHTML=ageGroupLabels
-  .filter(label=>ageCounts[label]>0)
+  .filter(label=>ageCounts[label]>0||label==='60+')
   .map(label=>statusRow(label,ageCounts[label],ageCounts[label]/ageMax*100)).join('');
  const jobCounts={};
  employees.forEach(employee=>{
@@ -407,10 +445,75 @@ function passportRows(){
 function renderPassport(){
  const rows=passportRows(),replaceCount=rows.reduce((a,r)=>a+r.selected.length,0),kmCount=new Set(rows.map(r=>r.km)).size;
  document.getElementById('passportCards').innerHTML=card('Дараалан цэгийн багц',rows.length,'yellow')+card('Сонгосон солих дэр',replaceCount,'red')+card('Хамрагдсан КМ',kmCount,'blue');
- document.getElementById('passportTable').innerHTML=rows.length?`<table><thead><tr><th>Байршил</th><th>КМ</th><th>Үеийн дугаар</th><th>Дараалсан цэг</th><th>Солих дэр</th><th>Дараалсан</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(sectionTitle(r.section))}</td><td><b>${r.km} КМ</b></td><td>${r.stage}-р үе</td><td>${r.points.join(', ')}</td><td>${r.selected.length?r.selected.join(', '):'<span class="subtitle">Сонгосон тоо алга</span>'}</td><td><span class="badge">${r.points.length} цэг</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Тэнцэхгүй дараалан цэгийн бүртгэл алга</div>'
+ const totalConsecutive=rows.reduce((sum,row)=>sum+row.points.length,0);
+ const totalReplacements=rows.reduce((sum,row)=>sum+row.selected.length,0);
+ document.getElementById('passportTable').innerHTML=rows.length?`<table><thead><tr><th>Байршил</th><th>КМ</th><th>Үеийн дугаар</th><th>Дараалсан цэг</th><th>Солих дэр</th><th>Дараалсан</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(sectionTitle(r.section))}</td><td><b>${r.km} КМ</b></td><td>${r.stage}-р үе</td><td>${r.points.join(', ')}</td><td>${r.selected.length?r.selected.join(', '):'<span class="subtitle">Сонгосон тоо алга</span>'}</td><td><span class="badge">${r.points.length} цэг</span></td></tr>`).join('')}</tbody><tfoot><tr class="passport-total"><th colspan="3">Нийт</th><th>${totalConsecutive} цэг</th><th>${totalReplacements} дэр</th><th></th></tr></tfoot></table>`:'<div class="empty">Тэнцэхгүй дараалан цэгийн бүртгэл алга</div>'
+}
+function renderSurvey(){
+ const section=document.getElementById('sectionFilter').value;
+ const sections=section==='all'?SECTION_KEYS:[section];
+ const rows=[];
+ function normalizeRow(row){
+  let normalized=row.length===25?[...row.slice(0,11),...row.slice(12)]:[...row];
+  if(normalized.length===29)normalized=[...normalized.slice(0,7),...normalized.slice(9)];
+  if(normalized.length===27)normalized=[...normalized.slice(0,11),...normalized.slice(12)];
+  if(normalized.length===24){
+   normalized=[...normalized.slice(0,4),'','','',...normalized.slice(4)];
+   normalized=[...normalized.slice(0,11),...normalized.slice(12)];
+  }
+  return normalized;
+ }
+ sections.forEach(sectionKey=>{
+  const saved=sectionJsonOnly('rail_table_data_v4',sectionKey,[]);
+  if(Array.isArray(saved))saved.forEach(row=>{if(Array.isArray(row))rows.push(normalizeRow(row))});
+ });
+ function countBy(getter){
+  const counts={};
+  rows.forEach(row=>{
+   const value=String(getter(row)||'').trim();
+   if(value)counts[value]=(counts[value]||0)+1;
+  });
+  return counts;
+ }
+ function normalizeProfile(value){
+  const profile=String(value||'').trim().toUpperCase().replace('Р','P');
+  return ['P43','P50','P65'].includes(profile)?profile:'';
+ }
+ function normalizeDirection(value){
+  const direction=String(value||'').trim();
+  if(direction==='Бар'||direction==='Баруун')return 'Баруун';
+  return direction==='Зүүн'?'Зүүн':'';
+ }
+ const profiles=countBy(row=>normalizeProfile(row[4]));
+ const marks=countBy(row=>row[8]);
+ const directions=countBy(row=>normalizeDirection(row[5]));
+ const designs=countBy(row=>row[10]);
+ const operations=countBy(row=>row[12]);
+ document.getElementById('stat-r65').textContent=profiles.P65||0;
+ document.getElementById('stat-r50').textContent=profiles.P50||0;
+ document.getElementById('stat-r43').textContent=profiles.P43||0;
+ document.getElementById('stat-total-items').textContent=rows.length;
+ function renderBarList(targetId,counts,toneMap){
+  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const target=document.getElementById(targetId);
+  if(!entries.length){
+   target.innerHTML='<div class="bar-empty">Өгөгдөл алга</div>';
+   return;
+  }
+  const max=Math.max(...entries.map(([,count])=>count),1);
+  target.innerHTML=entries.map(([label,count])=>{
+   const tone=toneMap[label]||'';
+   return `<div class="bar-item"><div class="bar-label">${escapeHtml(label)}</div><div class="bar-track"><div class="bar-fill ${tone}" style="width:${count/max*100}%"></div></div><div class="bar-count">${count} ш</div></div>`;
+  }).join('');
+ }
+ renderBarList('chart-profile',profiles,{P43:'cool',P50:'warm',P65:'green'});
+ renderBarList('chart-mark',marks,{'1/11':'cool','1/9':'warm'});
+ renderBarList('chart-direction',directions,{'Баруун':'pink','Зүүн':'cool'});
+ renderBarList('chart-design',designs,{'Цут':'cool','Зүү':'pink'});
+ renderBarList('chart-operation',operations,{'Цах':'cool','Мех':'pink'});
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.view+'View').classList.add('active')}));
-function renderAll(){renderAttendance();renderEmployees();renderPassport()}
+function renderAll(){renderAttendance();renderEmployees();renderPassport();renderSurvey()}
 async function refreshSectionData(){
  if(sectionRefreshInProgress)return;
  sectionRefreshInProgress=true;
