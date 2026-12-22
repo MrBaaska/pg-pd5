@@ -376,7 +376,14 @@
         // Өгөгдлийг LocalStorage-оос авах эсвэл хоосон массив үүсгэх
         const ORDERS_KEY = 'railway_orders';
         const DRAFT_KEY = 'railway_order_draft_v1';
-        let orders = JSON.parse(localStorage.getItem(ORDERS_KEY)) || [];
+        let orders = [];
+        try {
+            const savedOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+            orders = Array.isArray(savedOrders) ? savedOrders : [];
+        } catch (error) {
+            console.error('Тушаалын мэдээлэл уншихад алдаа гарлаа:', error);
+            alert('Өмнө хадгалсан тушаалын мэдээллийг уншиж чадсангүй. Хадгалсан мэдээллийн форматыг шалгана уу.');
+        }
         let draftImages = [];
 
         const orderForm = document.getElementById('orderForm');
@@ -397,12 +404,42 @@
 
         function readFilesAsDataUrls(fileList) {
             const files = Array.from(fileList || []);
-            return Promise.all(files.map((file) => new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (event) => resolve(event.target.result);
-                reader.onerror = () => reject(new Error('Зураг уншихад алдаа гарлаа.'));
-                reader.readAsDataURL(file);
-            })));
+            return Promise.all(files.map(async (file) => {
+                let imageFile = file;
+                if (file.size > 500 * 1024 && window.createImageBitmap) {
+                    let bitmap;
+                    try {
+                        bitmap = await createImageBitmap(file);
+                        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                        const context = canvas.getContext('2d');
+                        if (!context) {
+                            throw new Error('Зургийг боловсруулах боломжгүй байна.');
+                        }
+                        context.fillStyle = '#ffffff';
+                        context.fillRect(0, 0, canvas.width, canvas.height);
+                        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                        const compressed = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+                        if (compressed && compressed.size < file.size) {
+                            imageFile = compressed;
+                        }
+                    } catch (error) {
+                        console.warn('Зургийн хэмжээг багасгаж чадсангүй; эх хувийг хадгална:', error);
+                    } finally {
+                        if (bitmap) {
+                            bitmap.close();
+                        }
+                    }
+                }
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => resolve(event.target.result);
+                    reader.onerror = () => reject(new Error('Зураг уншихад алдаа гарлаа.'));
+                    reader.readAsDataURL(imageFile);
+                });
+            }));
         }
 
         function saveDraft() {
@@ -413,7 +450,17 @@
                 orderDesc: document.getElementById('orderDesc').value,
                 images: draftImages
             };
-            localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+            try {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+                return true;
+            } catch (error) {
+                if (!isStorageQuotaError(error)) {
+                    throw error;
+                }
+                console.warn('Зурагтай түр мэдээлэл хадгалах зай хүрэлцсэнгүй:', error);
+                localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draftData, images: [] }));
+                return false;
+            }
         }
 
         function loadDraft() {
@@ -524,7 +571,13 @@
             };
 
             orders.unshift(newOrder);
-            saveAndRender();
+            try {
+                saveAndRender(true);
+            } catch (error) {
+                orders.shift();
+                alert(error.message);
+                return;
+            }
             orderForm.reset();
             clearDraft();
         });
@@ -541,18 +594,55 @@
             }
             try {
                 draftImages = await readFilesAsDataUrls(orderImageInput.files);
-                updateImageHint(draftImages.length, '(autosave-д)');
-                saveDraft();
             } catch (error) {
-                alert('Зураг унших үед алдаа гарлаа.');
+                console.error('Зураг уншихад алдаа гарлаа:', error);
+                alert(`Зураг уншиж чадсангүй: ${error.message || 'файлын формат эсвэл хандалтыг шалгана уу.'}`);
+                return;
+            }
+            updateImageHint(draftImages.length, '(autosave-д)');
+            try {
+                if (!saveDraft()) {
+                    alert('Зураг сонгогдлоо, гэхдээ түр хадгалалтын зай хүрэлцэхгүй байна. Хуудсыг хаалгүй шууд “Хадгалах” товчийг дарна уу.');
+                }
+            } catch (error) {
+                console.error('Зургийн түр мэдээлэл хадгалахад алдаа гарлаа:', error);
+                alert(`Зураг уншигдсан боловч түр хадгалж чадсангүй: ${error.message}`);
             }
         });
 
         // Өгөгдлийг хадгалах болон дэлгэцэнд гаргах функц
-        function saveAndRender() {
-            localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+        function saveAndRender(discardDraft = false) {
+            const previousDraft = discardDraft ? localStorage.getItem(DRAFT_KEY) : null;
+            if (discardDraft) {
+                localStorage.removeItem(DRAFT_KEY);
+            }
+            try {
+                localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+            } catch (error) {
+                console.error('Тушаалын мэдээлэл хадгалахад алдаа гарлаа:', error);
+                if (previousDraft) {
+                    try {
+                        localStorage.setItem(DRAFT_KEY, previousDraft);
+                    } catch (restoreError) {
+                        console.error('Түр хадгалсан мэдээллийг сэргээж чадсангүй:', restoreError);
+                    }
+                }
+                if (isStorageQuotaError(error)) {
+                    throw new Error('Хадгалах сангийн багтаамж хүрэлцсэнгүй. Зургийн тоо эсвэл хэмжээг багасгаад дахин оролдоно уу.');
+                }
+                throw error;
+            }
             renderCategorySummary();
             renderOrders(orders);
+        }
+
+        function isStorageQuotaError(error) {
+            return Boolean(error && (
+                error.name === 'QuotaExceededError' ||
+                error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+                error.code === 22 ||
+                error.code === 1014
+            ));
         }
 
         // Жагсаалтыг дэлгэцэнд харуулах
@@ -572,25 +662,51 @@
 
                 const card = document.createElement('div');
                 card.className = `order-card ${cardClass}`;
-                card.innerHTML = `
-                    <div class="order-header">
-                        <span class="order-number">${order.orderNumber}</span>
-                        <span class="order-category">${order.category}</span>
-                    </div>
-                    <div class="order-body">
-                        <p><strong>Огноо:</strong> ${order.orderDate}</p>
-                        <p><strong>Тайлбар:</strong> ${order.orderDesc}</p>
-                        ${(() => {
-                            const images = Array.isArray(order.images)
-                                ? order.images
-                                : (order.image ? [order.image] : []);
-                            if (!images.length) return '';
-                            return `<div class="order-images">${images.map((img) => `<img src="${img}" class="order-img" onclick="openImageViewer(this.src)">`).join('')}</div>`;
-                        })()}
-                        <br>
-                        <button class="delete-btn" onclick="deleteOrder(${order.id})">Устгах</button>
-                    </div>
-                `;
+                const header = document.createElement('div');
+                header.className = 'order-header';
+                const number = document.createElement('span');
+                number.className = 'order-number';
+                number.textContent = order.orderNumber || '';
+                const category = document.createElement('span');
+                category.className = 'order-category';
+                category.textContent = order.category || '';
+                header.append(number, category);
+
+                const body = document.createElement('div');
+                body.className = 'order-body';
+                const date = document.createElement('p');
+                const dateLabel = document.createElement('strong');
+                dateLabel.textContent = 'Огноо:';
+                date.append(dateLabel, ` ${order.orderDate || ''}`);
+                const description = document.createElement('p');
+                const descriptionLabel = document.createElement('strong');
+                descriptionLabel.textContent = 'Тайлбар:';
+                description.append(descriptionLabel, ` ${order.orderDesc || ''}`);
+                body.append(date, description);
+
+                const images = Array.isArray(order.images)
+                    ? order.images
+                    : (order.image ? [order.image] : []);
+                if (images.length) {
+                    const imageContainer = document.createElement('div');
+                    imageContainer.className = 'order-images';
+                    images.forEach((image) => {
+                        const imageElement = document.createElement('img');
+                        imageElement.src = image;
+                        imageElement.className = 'order-img';
+                        imageElement.alt = 'Баримт бичгийн зураг';
+                        imageElement.addEventListener('click', (event) => openImageViewer(imageElement.src, event));
+                        imageContainer.appendChild(imageElement);
+                    });
+                    body.appendChild(imageContainer);
+                }
+
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'delete-btn';
+                deleteButton.textContent = 'Устгах';
+                deleteButton.addEventListener('click', () => deleteOrder(order.id));
+                body.appendChild(deleteButton);
+                card.append(header, body);
                 orderList.appendChild(card);
             });
         }
@@ -606,11 +722,11 @@
         // Хайлтын систем
         searchInput.addEventListener('input', function(e) {
             const searchText = e.target.value.toLowerCase();
-            const filteredOrders = orders.filter(order => 
-                order.orderNumber.toLowerCase().includes(searchText) || 
-                order.orderDesc.toLowerCase().includes(searchText) ||
-                order.category.toLowerCase().includes(searchText)
-            );
+            const filteredOrders = orders.filter(order => [
+                order.orderNumber,
+                order.orderDesc,
+                order.category
+            ].some(value => String(value || '').toLowerCase().includes(searchText)));
             renderOrders(filteredOrders);
         });
 
@@ -620,16 +736,20 @@
                 return;
             }
             try {
-                orders = JSON.parse(localStorage.getItem(ORDERS_KEY)) || [];
+                const savedOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+                orders = Array.isArray(savedOrders) ? savedOrders : [];
             } catch (error) {
-                orders = [];
+                console.error('Тушаалын мэдээллийг шинэчлэхэд алдаа гарлаа:', error);
+                alert('Өөр хэсгээс хадгалсан тушаалын мэдээллийг шинэчилж чадсангүй.');
+                return;
             }
             renderCategorySummary();
-            renderOrders(searchInput.value ? orders.filter(order =>
-                order.orderNumber.toLowerCase().includes(searchInput.value.toLowerCase()) ||
-                order.orderDesc.toLowerCase().includes(searchInput.value.toLowerCase()) ||
-                order.category.toLowerCase().includes(searchInput.value.toLowerCase())
-            ) : orders);
+            const searchText = searchInput.value.toLowerCase();
+            renderOrders(searchText ? orders.filter(order => [
+                order.orderNumber,
+                order.orderDesc,
+                order.category
+            ].some(value => String(value || '').toLowerCase().includes(searchText))) : orders);
         });
 
         // Анх ачаалахад жагсаалтыг болон draft-ийг сэргээх
