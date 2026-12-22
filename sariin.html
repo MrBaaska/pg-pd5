@@ -702,7 +702,7 @@
             const baseYear = new Date().getFullYear();
             const yearOptionCount = 25;
             
-            let currentMonth = 1;
+            let currentMonth = new Date().getMonth() + 1;
             let currentYear = baseYear;
             let totalDays = 31;
             const initialCurrentData = JSON.parse(JSON.stringify(currentData));
@@ -1729,6 +1729,7 @@
             // Эхний ачаалалт
             populateYearOptions();
             currentYear = parseInt(yearSelect.value, 10) || currentYear;
+            monthSelect.value = String(currentMonth);
             currentMonth = parseInt(monthSelect.value, 10) || currentMonth;
             buildTable();
             adjustAllExecutedQtyInputs();

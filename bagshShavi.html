@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Багш шавийн бүртгэл | railOps Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14263d;--mute:#5a6b80;--line:#d5dce4;--blue:#1b5796;--ok:#1b7450;--warn:#8f5600;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1622;--card:#132233;--ink:#e6eef7;--mute:#9db0c5;--line:#2a3f57;--blue:#3b82c9;--ok:#62d3a3;--warn:#f0bd6a;--bad:#ff9a92;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+main{max-width:1432px;margin:auto;padding:16px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 36px;margin-bottom:16px}.stats b{font-size:28px;margin-right:6px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:18px;overflow-x:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px}.bar h2{font-size:17px;margin:0 auto 0 0}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}.del{color:var(--bad)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-size:12px}td.name{font-weight:700;font-size:15px}td.empty{text-align:center;color:var(--mute);padding:28px}
+.st{font-weight:600;color:var(--ok)}.st.done{color:var(--mute)}.st.stop{color:var(--warn)}
+#msg{background:var(--card);border:2px solid var(--warn);border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+dialog{width:min(620px,94vw);border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:18px}dialog::backdrop{background:#000a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:4px;font-size:12px;color:var(--mute)}label input,label select,label textarea{width:100%;font-size:14px}.wide{grid-column:1/-1}
+@media screen and (max-width:760px){
+ .grid{grid-template-columns:1fr}thead{display:none}table,tbody,tr,td{display:block}
+ tr{border-top:1px solid var(--line);padding:8px 0}td{border:0;padding:3px 12px}
+ td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font-weight:400;font-size:12px}
+}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#333;--line:#999}.no-print,.bar input,.bar select,.bar button{display:none!important}table{font-size:11px}th,td{padding:4px}}
+</style>
+</head>
+<body>
+<main>
+<div id="msg" role="alert" hidden></div>
+<div class="stats"><span><b id="totalM">0</b>багш</span><span><b id="totalS">0</b>шавь</span><span><b id="activeS">0</b>суралцаж байгаа</span><span><b id="completedS">0</b>төгссөн</span><span><b id="stoppedS">0</b>зогсоосон</span></div>
+
+<section>
+ <div class="bar"><h2>Багш нар</h2>
+  <input type="search" id="searchM" name="q-mentor" autocomplete="off" placeholder="Багш хайх" aria-label="Багш хайх">
+  <button class="main" onclick="openMentor()">Багш нэмэх</button></div>
+ <table><thead><tr><th>Д/д</th><th>Овог, нэр</th><th>Албан тушаал</th><th>Ажилласан жил</th><th>Нийт шавь</th><th>Нийт сургасан хугацаа</th><th>Суралцаж буй</th><th>Төгссөн</th><th>Шавийн нэрс</th><th>Шавийн талаар дүгнэлт</th><th class="no-print">Үйлдэл</th></tr></thead><tbody id="mentorRows"></tbody></table>
+</section>
+
+<section>
+ <div class="bar"><h2>Шавь нар</h2>
+  <input type="search" id="searchS" name="q-student" autocomplete="off" placeholder="Шавь, багшаар хайх" aria-label="Шавь хайх">
+  <select id="filterS" autocomplete="off" aria-label="Төлөв"><option value="">Бүх төлөв</option><option>Суралцаж байгаа</option><option>Хөтөлбөр дууссан</option><option>Зогсоосон</option></select>
+  <button class="main" onclick="openStudent()">Шавь нэмэх</button></div>
+ <table><thead><tr><th>Д/д</th><th>Овог, нэр</th><th>Хариуцсан багш</th><th>Ажилд орсон</th><th>Шавь болсон</th><th>Суралцсан хугацаа</th><th>Ажиллаж буй газар</th><th>Албан тушаал</th><th>Төлөв</th><th>Тайлбар</th><th class="no-print">Үйлдэл</th></tr></thead><tbody id="studentRows"></tbody></table>
+</section>
+
+</main>
+
+<dialog id="mentorModal"><form id="mentorForm">
+ <h2>Багшийн мэдээлэл</h2><input type="hidden" id="mid">
+ <div class="grid">
+  <label>Овог<input id="msurname" required></label><label>Нэр<input id="mname" required></label>
+  <label>Албан тушаал<input id="mposition" required></label><label>Төмөр замд ажилласан жил<input id="myears" type="number" min="0" step="any" required></label>
+  <label class="wide">Шавийн талаар дүгнэлт<textarea id="mnote" rows="3"></textarea></label>
+ </div>
+ <p class="foot"><button type="button" onclick="this.closest('dialog').close()">Болих</button><button class="main">Хадгалах</button></p>
+</form></dialog>
+
+<dialog id="studentModal"><form id="studentForm">
+ <h2>Шавийн мэдээлэл</h2><input type="hidden" id="sid">
+ <div class="grid">
+  <label>Овог<input id="ssurname" required></label><label>Нэр<input id="sname" required></label>
+  <label>Хариуцсан багш<select id="smentor" required></select></label><label>Ажилд орсон огноо<input id="shired" type="date" required></label>
+  <label>Багш шавь болсон огноо<input id="spaired" type="date" required></label>
+  <label>Сургалтын төлөв<select id="sstatus"><option>Суралцаж байгаа</option><option>Хөтөлбөр дууссан</option><option>Зогсоосон</option></select></label>
+  <label>Ажиллаж буй газар<input id="splace" placeholder="Замын анги, хэсэг"></label><label>Одоогийн албан тушаал<input id="scurrent"></label>
+  <label>Дууссан / зогссон огноо<input id="send" type="date"></label><label>Тайлбар<input id="snote"></label>
+ </div>
+ <p class="foot"><button type="button" onclick="this.closest('dialog').close()">Болих</button><button class="main">Хадгалах</button></p>
+</form></dialog>
+
+<script>
+const KEY='railops_single_mentor_student_v2',ACTIVE='Суралцаж байгаа';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+const full=p=>p?`${p.surname||''} ${p.name||''}`.trim()||'(нэргүй)':'—';
+const getM=id=>db.mentors.find(m=>m.id==id);
+const warn=t=>{$('msg').textContent=t;$('msg').hidden=false};
+const valid=d=>d&&Array.isArray(d.mentors)&&Array.isArray(d.students);
+const clean=d=>({mentors:d.mentors.filter(Boolean),students:d.students.filter(Boolean)});
+let db={mentors:[],students:[]},canSave=true;
+let bagshSupabase=null,bagshSaveTimer=null;
+
+function getBagshSectionKey(){
+ return sessionStorage.getItem('ubtz:active-section-key')||'__public__';
+}
+
+function initBagshSupabase(){
+ const config=window.SUPABASE_CONFIG;
+ if(!window.supabase||!config||!config.url||!config.anonKey)return null;
+ return window.supabase.createClient(config.url,config.anonKey);
+}
+
+async function loadBagshCloud(){
+ bagshSupabase=initBagshSupabase();
+ if(!bagshSupabase)return false;
+ const {data:entry,error}=await bagshSupabase
+  .from('section_autosave_entries')
+  .select('state')
+  .eq('section_key',getBagshSectionKey())
+  .eq('frame_path','bagshShavi.html')
+  .eq('state_key','full-state')
+  .maybeSingle();
+ if(error){console.error('Багш шавийн мэдээлэл уншиж чадсангүй:',error);return false;}
+ if(entry&&entry.state&&valid(entry.state)){
+  db=clean(entry.state);
+  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  return true;
+ }
+ return false;
+}
+
+async function saveBagshCloud(){
+ bagshSupabase=bagshSupabase||initBagshSupabase();
+ if(!bagshSupabase)return;
+ const record={
+  section_key:getBagshSectionKey(),
+  frame_path:'bagshShavi.html',
+  state_key:'full-state',
+  state:db,
+  updated_at:new Date().toISOString()
+ };
+ const {error}=await bagshSupabase
+  .from('section_autosave_entries')
+  .upsert(record,{onConflict:'section_key,frame_path,state_key'});
+ if(error){console.error('Багш шавийн мэдээлэл Supabase-д хадгалж чадсангүй:',error);warn('Supabase-д хадгалж чадсангүй. Холболтыг шалгана уу.');}
+}
+
+function scheduleBagshCloudSave(){
+ clearTimeout(bagshSaveTimer);
+ bagshSaveTimer=setTimeout(saveBagshCloud,700);
+}
+
+function load(){
+ try{
+  let raw=localStorage.getItem(KEY);
+  if(raw===null){ // хуучин хувилбарын өгөгдлийг хайх
+   for(const k of Object.keys(localStorage)){
+    if(!/railops|mentor|bagsh/i.test(k))continue;
+    try{const d=JSON.parse(localStorage.getItem(k));if(valid(d)&&d.mentors.length+d.students.length){db=clean(d);warn('Хуучин хувилбарын бүртгэлийг олж ачааллаа.');return}}catch(e){}
+   }
+   return;
+  }
+  const d=JSON.parse(raw);if(!valid(d))throw 0;db=clean(d);
+ }catch(e){canSave=false;warn('Хадгалсан өгөгдлийг уншиж чадсангүй. Хуучин өгөгдлийг дарж бичихгүйн тулд хадгалалтыг зогсоолоо.')}
+}
+function save(){
+ if(canSave)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false}
+ if(!canSave)warn('Өөрчлөлтийг хөтөчид хадгалж чадсангүй. Хуудсыг хаавал өөрчлөлт алдагдаж болзошгүй.');
+ scheduleBagshCloudSave();
+ render();
+}
+function months(s){
+ if(!s.paired||(s.status!==ACTIVE&&!s.end))return null;
+ const a=new Date(s.paired+'T00:00'),b=s.status===ACTIVE?new Date():new Date(s.end+'T00:00');
+ const n=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()-(b.getDate()<a.getDate()?1:0);
+ return isNaN(n)?null:Math.max(0,n);
+}
+const duration=s=>{const n=months(s);return n===null?'—':(n>=12?Math.floor(n/12)+' жил ':'')+n%12+' сар'};
+const match=(text,q)=>q.toLowerCase().split(/\s+/).every(w=>text.toLowerCase().includes(w));
+const cell=(label,v,cls='')=>`<td data-l="${label}" class="${cls}">${v}</td>`;
+const acts=(fn,t,id)=>`<td class="no-print"><button onclick="${fn}(${Number(id)})">Засах</button> <button class="del" onclick="del('${t}',${Number(id)})">Устгах</button></td>`;
+const empty=(n,has)=>`<tr><td class="empty" colspan="${n}">${has?'Хайлтад тохирох бүртгэл алга. <button onclick="clearSearch()">Хайлтыг цэвэрлэх</button>':'Одоогоор бүртгэл алга. Дээрх «нэмэх» товчоор эхэлнэ үү.'}</td></tr>`;
+
+function render(){
+ $('mentorRows').innerHTML=db.mentors.filter(m=>match(`${full(m)} ${m.position||''}`,$('searchM').value)).map((m,i)=>{
+  const a=db.students.filter(s=>s.mentorId==m.id);
+  const active=a.filter(s=>s.status===ACTIVE).length,completed=a.filter(s=>s.status==='Хөтөлбөр дууссан').length;
+  const totalMonths=a.reduce((sum,s)=>sum+(months(s)||0),0);
+  return '<tr>'+cell('Д/д',i+1)+cell('Багш',esc(full(m)),'name')+cell('Албан тушаал',esc(m.position))+cell('Ажилласан жил',esc(m.years))
+  +cell('Нийт шавь',a.length)+cell('Нийт хугацаа',totalMonths+' сар')+cell('Суралцаж буй',active)+cell('Төгссөн',completed)
+  +cell('Шавийн нэрс',a.map(s=>esc(full(s))).join('<br>')||'—')+cell('Дүгнэлт',esc(m.note||'—'))+acts('openMentor','m',m.id)+'</tr>';
+ }).join('')||empty(11,db.mentors.length);
+ const f=$('filterS').value;
+ $('studentRows').innerHTML=db.students.filter(s=>(!f||s.status===f)&&match(`${full(s)} ${full(getM(s.mentorId))} ${s.place||''} ${s.current||''}`,$('searchS').value)).map((s,i)=>
+  '<tr>'+cell('Д/д',i+1)+cell('Шавь',esc(full(s)),'name')+cell('Багш',esc(full(getM(s.mentorId))))+cell('Ажилд орсон',esc(s.hired))+cell('Шавь болсон',esc(s.paired))
+  +cell('Хугацаа',duration(s))+cell('Газар',esc(s.place||'—'))+cell('Албан тушаал',esc(s.current||'—'))
+  +cell('Төлөв',esc(s.status),'st '+(s.status===ACTIVE?'':s.status==='Зогсоосон'?'stop':'done'))+cell('Тайлбар',esc(s.note||'—'))+acts('openStudent','s',s.id)+'</tr>'
+ ).join('')||empty(11,db.students.length);
+ $('totalM').textContent=db.mentors.length;$('totalS').textContent=db.students.length;
+ $('activeS').textContent=db.students.filter(s=>s.status===ACTIVE).length;
+ $('completedS').textContent=db.students.filter(s=>s.status==='Хөтөлбөр дууссан').length;
+ $('stoppedS').textContent=db.students.filter(s=>s.status==='Зогсоосон').length;
+}
+function clearSearch(){$('searchM').value=$('searchS').value=$('filterS').value='';render()}
+
+const fields={m:['surname','name','position','years','note'],s:['surname','name','hired','paired','status','place','current','end','note']};
+function openForm(t,item){
+ const form=$(t==='m'?'mentorForm':'studentForm');form.reset();$(t+'id').value=item?item.id:'';
+ if(item)fields[t].forEach(k=>{$(t+k).value=item[k]??(k==='status'?ACTIVE:'')});
+ form.parentNode.showModal();
+}
+function openMentor(id){openForm('m',getM(id))}
+function openStudent(id){
+ if(!db.mentors.length)return alert('Эхлээд багш бүртгэнэ үү.');
+ $('smentor').innerHTML='<option value="">Багш сонгоно уу</option>'+db.mentors.map(m=>`<option value="${esc(m.id)}">${esc(full(m))}</option>`).join('');
+ const s=db.students.find(x=>x.id==id);openForm('s',s);if(s)$('smentor').value=s.mentorId;
+}
+function submit(t,e){
+ e.preventDefault();
+ const list=t==='m'?'mentors':'students',id=$(t+'id').value,o={id:id?Number(id):uid()};
+ fields[t].forEach(k=>o[k]=$(t+k).value.trim());
+ if(!o.surname||!o.name)return alert('Овог, нэрээ бөглөнө үү.');
+ if(t==='m')o.years=Number(o.years);
+ else{
+  o.mentorId=Number($('smentor').value);
+  if(o.paired<o.hired)return alert('Шавь болсон огноо ажилд орсон огнооноос өмнө байна.');
+  if(o.status!==ACTIVE&&!o.end)return alert('Дууссан / зогссон огноог оруулна уу.');
+  if(o.end&&o.end<o.paired)return alert('Дууссан огноо шавь болсон огнооноос өмнө байна.');
+ }
+ db[list]=id?db[list].map(x=>x.id==id?o:x):[...db[list],o];
+ e.target.parentNode.close();clearSearch();save();
+}
+function del(t,id){
+ if(t==='m'&&db.students.some(s=>s.mentorId==id))return alert('Энэ багш шавьтай байна. Эхлээд шавь нарын багшийг солино уу.');
+ if(!confirm('Устгахдаа итгэлтэй байна уу?'))return;
+ const list=t==='m'?'mentors':'students';db[list]=db[list].filter(x=>x.id!=id);save();
+}
+$('mentorForm').onsubmit=e=>submit('m',e);$('studentForm').onsubmit=e=>submit('s',e);
+$('searchM').oninput=$('searchS').oninput=$('filterS').onchange=render;
+addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+addEventListener('pageshow',clearSearch);
+addEventListener('pagehide',function(){
+ clearTimeout(bagshSaveTimer);
+ saveBagshCloud();
+});
+
+async function bootstrapBagsh(){
+ const cloudLoaded=await loadBagshCloud();
+ if(!cloudLoaded)load();
+ render();
+}
+bootstrapBagsh();
+</script>
+</body>
+</html>

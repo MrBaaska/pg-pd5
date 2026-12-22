@@ -992,35 +992,15 @@
       </li>
 
       <li>
-        <span onclick="toggleNav(this)">
-          <i class="fa fa-hard-hat"></i> ХАБЭА
-          <i class="fa fa-chevron-down caret"></i>
-        </span>
-        <ul class="dropdown">
-          <li><a href="#" data-page-key="ХАБЭА / Улирлын үзлэг">Улирлын үзлэг</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / НГ-н үзлэг">НГ-н үзлэг</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / 3-н шатны үзлэг">3-н шатны үзлэг</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / Хөдөлмөрийн нөхцөлийн үнэлгээ">Хөдөлмөрийн нөхцөлийн үнэлгээ</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / Эрсдэлийн үнэлгээ">Эрсдэлийн үнэлгээ</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / Ажлын тусгай хувцас хамгаалах хэрэгсэл">Ажлын тусгай хувцас хамгаалах хэрэгсэл</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / Сэтгэл ханамжийн судалгаа">Сэтгэл ханамжийн судалгаа</a></li>
-          <li><a href="#" data-page-key="ХАБЭА / ҮЭХ зүгээс зохион байгуулсан ажил">ҮЭХ зүгээс зохион байгуулсан ажил</a></li>
-        </ul>
+        <a href="#" data-page-key="Бензин зарцуулалт">
+          <i class="fa fa-gas-pump"></i> Бензин зарцуулалт
+        </a>
       </li>
 
       <li>
-        <span onclick="toggleNav(this)">
-          <i class="fa fa-road"></i> ГТХАБ
-          <i class="fa fa-chevron-down caret"></i>
-        </span>
-        <ul class="dropdown">
-          <li><a href="#" data-page-key="ГТХАБ / Улирлын үзлэг">Улирлын үзлэг</a></li>
-          <li><a href="#" data-page-key="ГТХАБ / Баллын төлөвлөгөө-Гүйцэтгэл">Баллын төлөвлөгөө-Гүйцэтгэл</a></li>
-          <li><a href="#" data-page-key="ГТХАБ / Гэмтэлтэй зам төмрийн судалгаа">Гэмтэлтэй зам төмрийн судалгаа</a></li>
-          <li><a href="#" data-page-key="Паспортын үзлэг">Паспортын үзлэг</a></li>
-          <li><a href="#" data-page-key="ГТХАБ / Гүүр, хоолой хиймэл төхөөрөмж">Гүүр, хоолой хиймэл төхөөрөмж</a></li>
-          <li><a href="#" data-page-key="ГТХАБ / Гарам">Гарам</a></li>
-        </ul>
+        <a href="#" data-page-key="Багш шавь">
+          <i class="fa fa-chalkboard-user"></i> Багш шавь
+        </a>
       </li>
 
       <li><a href="#" data-page-key="Үүрэг даалгавар"><i class="fa fa-clipboard-list"></i>Үүрэг даалгавар</a></li>
@@ -1052,6 +1032,10 @@
     <div class="sidebar-header">⬡ Үйл ажиллагаа</div>
 
     <nav class="sidebar-nav">
+
+      <div class="sidebar-item">
+        <a href="#" class="sidebar-link" id="home-link" data-page-key="Нүүр хуудас"><i class="fa fa-house"></i> Нүүр хуудас</a>
+      </div>
 
       <div class="sidebar-item">
         <a href="irts.html" class="sidebar-link" id="irts-link" data-page-key="Ирц бүртгэл"><i class="fa fa-calendar-check"></i> Ирц бүртгэл</a>
@@ -1171,6 +1155,7 @@
   let activeSectionKey = null;
   let autosaveErrorNotified = false;
   let sectionStorageWriteQueue = Promise.resolve();
+  const sharedSectionStorageFallback = new Map();
   let previousPageKey = 'Хэсгийн танилцуулга';
   const FULLSCREEN_PAGE_KEYS = new Set([
     'Ажлын бүртгэл',
@@ -1327,10 +1312,13 @@
   }
 
   const staticPageFallbacks = {
+    'Нүүр хуудас': 'home-dashboard.html',
     'Ирц бүртгэл': 'irts.html',
     'Өдөр тутмын зааварчилгаа': 'zoovorchilgoo.html',
     'Зааварчилгаа / Зам засвар': 'zoovorchilgoo.html',
     'Цахилгаан': 'tsahilgaan.html',
+    'Бензин зарцуулалт': 'benzin.html',
+    'Багш шавь': 'bagshShavi.html',
     'Төлөвлөгөө / Сарын ажлын төлөвлөгөө': 'sariin.html',
     'Шийдвэр': 'shiidwer.html',
     'Ажлын бүртгэл': 'ajliinBvrtgel.html',
@@ -1491,6 +1479,50 @@
         : '';
       window.alert(message + hint + detail);
     }
+  }
+
+  function isStorageQuotaError(error) {
+    return Boolean(error && (
+      error.name === 'QuotaExceededError' ||
+      error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      error.code === 22 ||
+      error.code === 1014
+    ));
+  }
+
+  function mergeOrderStorageValues() {
+    const values = Array.from(arguments).filter(Boolean);
+    const parsedValues = [];
+    try {
+      values.forEach(function(value) {
+        parsedValues.push(JSON.parse(value));
+      });
+    } catch (error) {
+      console.error('Өмнөх тушаалын мэдээллийг нэгтгэж чадсангүй:', error);
+      return values[0] || '[]';
+    }
+
+    if (parsedValues.some(function(orders) {
+      return !Array.isArray(orders);
+    })) {
+      console.error('Өмнөх тушаалын мэдээллийн формат буруу байна.');
+      return values[0] || '[]';
+    }
+
+    const merged = [];
+    const existingIds = new Set();
+    parsedValues.forEach(function(orders) {
+      orders.forEach(function(order) {
+        const id = order && order.id != null ? String(order.id) : null;
+        if (!id || !existingIds.has(id)) {
+          merged.push(order);
+          if (id) {
+            existingIds.add(id);
+          }
+        }
+      });
+    });
+    return JSON.stringify(merged);
   }
 
   async function setupFrameAutosave(doc, framePath) {
@@ -1654,14 +1686,92 @@
 
     const { data: storedEntries, error: storageError } = await autosaveSupabaseClient
       .from('section_autosave_entries')
-      .select('section_key, state_key, state')
+      .select('section_key, state_key, state, updated_at')
       .in('section_key', [activeSectionKey, SHARED_SECTION_KEY])
       .eq('frame_path', SECTION_STORAGE_FRAME_PATH);
     if (storageError) {
       throw storageError;
     }
 
+    const legacyOrdersEntry = storedEntries.find(function(entry) {
+      return entry.section_key === activeSectionKey &&
+        entry.state_key === LARGE_SHARED_STORAGE_KEY &&
+        entry.state && entry.state.type === 'value';
+    });
+    const sharedOrdersEntry = storedEntries.find(function(entry) {
+      return entry.section_key === SHARED_SECTION_KEY &&
+        entry.state_key === LARGE_SHARED_STORAGE_KEY;
+    });
+    const legacyStorageKey = SECTION_STORAGE_PREFIX + activeSectionKey + ':' + LARGE_SHARED_STORAGE_KEY;
+    const legacyLocalValue = localStorage.getItem(legacyStorageKey);
+    localStorage.removeItem(legacyStorageKey);
+    if (legacyOrdersEntry || legacyLocalValue) {
+      const sharedValue = sharedOrdersEntry && sharedOrdersEntry.state.type === 'value'
+        ? sharedOrdersEntry.state.value
+        : null;
+      const legacyValue = legacyOrdersEntry ? legacyOrdersEntry.state.value : null;
+      const migratedValue = mergeOrderStorageValues(sharedValue, legacyValue, legacyLocalValue);
+      sharedSectionStorageFallback.set(LARGE_SHARED_STORAGE_KEY, migratedValue);
+      try {
+        localStorage.setItem(LARGE_SHARED_STORAGE_KEY, migratedValue);
+        sharedSectionStorageFallback.delete(LARGE_SHARED_STORAGE_KEY);
+      } catch (error) {
+        if (!isStorageQuotaError(error)) {
+          throw error;
+        }
+        console.warn('Shared order data exceeds localStorage quota; restoring it in frame memory.', error);
+      }
+
+      const migratedEntries = [{
+        section_key: SHARED_SECTION_KEY,
+        frame_path: SECTION_STORAGE_FRAME_PATH,
+        state_key: LARGE_SHARED_STORAGE_KEY,
+        state: { type: 'value', value: migratedValue },
+        updated_at: new Date().toISOString()
+      }];
+      if (legacyOrdersEntry) {
+        migratedEntries.push({
+          section_key: activeSectionKey,
+          frame_path: SECTION_STORAGE_FRAME_PATH,
+          state_key: LARGE_SHARED_STORAGE_KEY,
+          state: { type: 'removed' },
+          updated_at: new Date().toISOString()
+        });
+      }
+      const { error: migrationError } = await autosaveSupabaseClient
+        .from('section_autosave_entries')
+        .upsert(migratedEntries, { onConflict: 'section_key,frame_path,state_key' });
+      if (migrationError) {
+        notifyAutosaveError('Өмнөх тушаалын мэдээллийг нийтлэг хадгалалтад шилжүүлж чадсангүй.', migrationError);
+      }
+    }
+
     storedEntries.forEach(function(entry) {
+      if (entry.state_key === LARGE_SHARED_STORAGE_KEY) {
+        if (entry.state && entry.state.type === 'removed') {
+          const storageKey = entry.section_key === SHARED_SECTION_KEY
+            ? entry.state_key
+            : SECTION_STORAGE_PREFIX + activeSectionKey + ':' + entry.state_key;
+          localStorage.removeItem(storageKey);
+          if (entry.section_key === SHARED_SECTION_KEY) {
+            sharedSectionStorageFallback.delete(entry.state_key);
+          }
+        } else if (!legacyOrdersEntry &&
+                   entry.section_key === SHARED_SECTION_KEY &&
+                   entry.state && entry.state.type === 'value') {
+          try {
+            localStorage.setItem(entry.state_key, entry.state.value);
+            sharedSectionStorageFallback.delete(entry.state_key);
+          } catch (error) {
+            if (!isStorageQuotaError(error)) {
+              throw error;
+            }
+            sharedSectionStorageFallback.set(entry.state_key, entry.state.value);
+            console.warn('Shared order data exceeds localStorage quota; restoring it in frame memory.', error);
+          }
+        }
+        return;
+      }
       const storageKey = entry.section_key === SHARED_SECTION_KEY
         ? entry.state_key
         : SECTION_STORAGE_PREFIX + activeSectionKey + ':' + entry.state_key;
@@ -1675,18 +1785,6 @@
         try {
           localStorage.setItem(storageKey, entry.state.value);
         } catch (error) {
-          const isQuotaError = error && (
-            error.name === 'QuotaExceededError' ||
-            error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-            error.code === 22 ||
-            error.code === 1014
-          );
-          if (entry.section_key === SHARED_SECTION_KEY &&
-              entry.state_key === LARGE_SHARED_STORAGE_KEY &&
-              isQuotaError) {
-            console.warn('Shared order data exceeds localStorage quota; keeping existing local data.', error);
-            return;
-          }
           throw error;
         }
       }
@@ -1696,6 +1794,16 @@
   function handleSectionStorageMessage(event) {
     const frame = document.getElementById('content-frame');
     const message = event.data;
+    if (event.origin === window.location.origin &&
+        frame && event.source === frame.contentWindow &&
+        message && message.type === 'ubtz:navigate-page' &&
+        ['Ирц бүртгэл', 'Төлөвлөгөө / Сарын ажлын төлөвлөгөө', 'Ажилтануудын мэдээлэл'].includes(message.pageKey)) {
+      const target = findPageElement(message.pageKey);
+      if (target) {
+        loadFramePage(message.pageKey, target);
+      }
+      return;
+    }
     if (event.origin !== window.location.origin ||
         !frame || event.source !== frame.contentWindow ||
         !message || message.type !== 'ubtz:section-storage' ||
@@ -1706,6 +1814,13 @@
     }
 
     const isShared = message.shared === true;
+    if (isShared && message.key === LARGE_SHARED_STORAGE_KEY) {
+      if (message.action === 'set') {
+        sharedSectionStorageFallback.set(message.key, String(message.value));
+      } else {
+        sharedSectionStorageFallback.delete(message.key);
+      }
+    }
     const record = {
       section_key: isShared ? SHARED_SECTION_KEY : activeSectionKey,
       frame_path: SECTION_STORAGE_FRAME_PATH,
@@ -1728,6 +1843,17 @@
       .catch(function(error) {
         notifyAutosaveError('Хэсгийн мэдээллийг Supabase-д хадгалж чадсангүй. Хүснэгт болон эрхийн тохиргоог шалгана уу.', error);
       });
+  }
+
+  function restoreSharedStorageToFrame(frame) {
+    sharedSectionStorageFallback.forEach(function(value, key) {
+      frame.contentWindow.postMessage({
+        type: 'ubtz:section-storage-restore',
+        action: 'set',
+        key: key,
+        value: value
+      }, window.location.origin);
+    });
   }
 
   function setupFrameEditMode(doc) {
@@ -2107,6 +2233,7 @@
     if (frame) {
       frame.addEventListener('load', function() {
         enhanceFrame(frame);
+        restoreSharedStorageToFrame(frame);
       });
       if (frame.src !== 'about:blank' && frame.contentDocument && frame.contentDocument.readyState === 'complete') {
         enhanceFrame(frame);
@@ -2180,7 +2307,7 @@
     if (initialElement) {
       loadFramePage(savedPageKey, initialElement);
     } else {
-      const defaultSidebarLink = document.getElementById('heseg-link');
+      const defaultSidebarLink = document.getElementById('home-link');
       if (defaultSidebarLink) {
         loadFramePage(defaultSidebarLink.dataset.pageKey, defaultSidebarLink);
       }

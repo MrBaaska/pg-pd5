@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <script src="section-storage.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="copilot-frame-autosave" content="off">
+    <title>Нүүр хуудас | Замын хэсгийн хяналтын төв</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #071326;
+            --panel: rgba(15, 33, 59, .92);
+            --panel-light: rgba(20, 43, 74, .82);
+            --border: rgba(109, 157, 211, .2);
+            --muted: #91a8c3;
+            --text: #edf5ff;
+            --blue: #45a5ff;
+            --cyan: #45d6e8;
+            --green: #39d6a0;
+            --violet: #9c8cff;
+            --amber: #ffbf5b;
+            --red: #ff7387;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: clamp(12px, 1.8vw, 24px);
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 82% 0%, rgba(35, 101, 173, .3), transparent 36%),
+                radial-gradient(ellipse at 0% 40%, rgba(17, 91, 135, .16), transparent 35%),
+                radial-gradient(ellipse at 85% 90%, rgba(81, 57, 156, .12), transparent 34%),
+                var(--bg);
+            font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        }
+
+        .page { width: min(1420px, 100%); margin: 0 auto; }
+        .page > * { animation: rise-in .55s both; }
+        .page > :nth-child(2) { animation-delay: .06s; }
+        .page > :nth-child(3) { animation-delay: .12s; }
+        .page > :nth-child(4) { animation-delay: .18s; }
+        @keyframes rise-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .title-row, .section-heading, .weather-top, .stat-head, .work-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 24px;
+            align-items: center;
+            min-height: 124px;
+            margin-bottom: 14px;
+            padding: clamp(18px, 2.4vw, 28px);
+            border: 1px solid rgba(87, 158, 232, .32);
+            border-radius: 22px;
+            background:
+                linear-gradient(105deg, rgba(7, 24, 48, .98) 0%, rgba(13, 51, 91, .9) 54%, rgba(12, 72, 113, .58) 100%),
+                radial-gradient(circle at 82% 30%, rgba(45, 154, 230, .35), transparent 32%);
+            box-shadow: 0 18px 50px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.04);
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            right: 12%;
+            top: -165px;
+            border: 1px solid rgba(103, 189, 255, .16);
+            border-radius: 50%;
+            box-shadow: 0 0 0 32px rgba(103,189,255,.025), 0 0 0 66px rgba(103,189,255,.02);
+            pointer-events: none;
+        }
+        .hero-copy, .hero-date { position: relative; z-index: 1; }
+        .eyebrow { margin: 0 0 9px; color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+        h1 { margin: 0; font-size: clamp(25px, 4vw, 39px); line-height: 1.15; letter-spacing: -.035em; }
+        .hero-date { min-width: 170px; text-align: right; }
+        .hero-date strong { display: block; font-size: 26px; letter-spacing: -.04em; }
+        .hero-date span { display: block; margin-top: 5px; color: #b7cce3; font-size: 12px; }
+
+        .grid { display: grid; gap: 16px; }
+        .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+        .stat-card, .panel {
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            background: linear-gradient(145deg, var(--panel-light), var(--panel));
+            box-shadow: 0 12px 30px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.035);
+        }
+        .stat-card { min-height: 112px; padding: 15px 17px; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+        .stat-card:hover, .panel:hover { transform: translateY(-2px); border-color: rgba(69, 165, 255, .38); box-shadow: 0 16px 36px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.05); }
+        .stat-head { align-items: flex-start; }
+        .stat-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+        .stat-icon {
+            display: grid;
+            width: 37px;
+            height: 37px;
+            place-items: center;
+            border-radius: 12px;
+            color: var(--blue);
+            background: rgba(69,165,255,.12);
+            font-size: 17px;
+        }
+        .stat-card:nth-child(2) .stat-icon { color: var(--green); background: rgba(57,214,160,.11); }
+        .stat-card:nth-child(3) .stat-icon { color: var(--amber); background: rgba(255,191,91,.12); }
+        .stat-card:nth-child(4) .stat-icon { color: var(--cyan); background: rgba(69,214,232,.11); }
+        .stat-value { display: block; margin-top: 9px; font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+        .stat-note { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
+
+        .main-grid { grid-template-columns: minmax(0, 1.2fr) minmax(270px, .9fr) minmax(310px, 1.1fr); align-items: stretch; margin-bottom: 14px; }
+        .panel { padding: clamp(17px, 2vw, 22px); }
+        .section-heading { align-items: flex-start; margin-bottom: 18px; }
+        .section-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+        .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+        .tag { padding: 6px 9px; border: 1px solid var(--border); border-radius: 999px; color: #a9c5e1; background: rgba(10,25,45,.55); font-size: 10px; white-space: nowrap; }
+
+        .chart-wrap { width: 100%; overflow: hidden; }
+        .chart { display: block; width: 100%; height: clamp(150px, 21vh, 220px); }
+        .chart text { fill: #819ab5; font: 11px Inter, "Segoe UI", sans-serif; }
+        .chart .grid-line { stroke: rgba(141, 171, 201, .13); stroke-width: 1; }
+        .chart .line { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .chart .area { fill: url(#attendance-area); }
+        .chart .point { fill: #d7f4ff; stroke: var(--blue); stroke-width: 3; }
+        .fuel-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+        .fuel-legend-item { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+        .fuel-legend-item strong { color: var(--text); font-weight: 600; }
+        .fuel-legend-swatch { width: 14px; height: 3px; border-radius: 2px; }
+        .chart-empty { display: grid; min-height: 172px; place-items: center; color: var(--muted); text-align: center; font-size: 12px; }
+
+        .attendance-summary { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
+        .donut {
+            display: grid;
+            width: 126px;
+            aspect-ratio: 1;
+            place-items: center;
+            border-radius: 50%;
+            background: conic-gradient(var(--green) 0deg, rgba(133,155,181,.18) 0deg);
+        }
+        .donut-inner { display: grid; width: 94px; aspect-ratio: 1; align-content: center; justify-items: center; border: 1px solid var(--border); border-radius: 50%; background: #10233d; }
+        .donut-inner strong { font-size: 23px; }
+        .donut-inner span { margin-top: 3px; color: var(--muted); font-size: 10px; }
+        .legend { display: grid; gap: 11px; }
+        .legend-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #c4d5e8; font-size: 12px; }
+        .legend-name { display: flex; align-items: center; gap: 8px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .legend-row strong { color: var(--text); font-size: 13px; }
+
+        .empty-state { padding: 14px 12px; border: 1px dashed rgba(109,157,211,.24); border-radius: 13px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.6; }
+        .text-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; color: var(--blue); text-decoration: none; font-size: 11px; font-weight: 700; }
+        .text-link:hover { color: #9bd5ff; }
+
+        .weather-panel { position: relative; overflow: hidden; min-height: 0; background: linear-gradient(110deg, rgba(17,62,103,.92), rgba(20,41,76,.96) 58%, rgba(45,37,91,.76)); }
+        .weather-panel::after { content: "☁"; position: absolute; right: 24px; top: 22px; color: rgba(116,190,255,.1); font-size: 84px; line-height: 1; pointer-events: none; }
+        .weather-content { position: relative; z-index: 1; }
+        .weather-top { margin-bottom: 10px; }
+        .weather-location { color: #c7d9ed; font-size: 11px; }
+        .weather-current { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+        .weather-temp { display: flex; align-items: center; gap: 8px; }
+        .weather-temp strong { font-size: 30px; line-height: 1; letter-spacing: -.06em; }
+        .weather-symbol { font-size: 24px; }
+        .weather-desc { color: #d6e5f4; font-size: 11px; }
+        .weather-range { margin-left: 4px; color: var(--muted); font-size: 10px; }
+        .weather-metrics { display: flex; gap: 14px; flex-wrap: wrap; margin-left: auto; color: #c7d9ed; font-size: 10px; }
+        .weather-forecast { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+        .forecast-day { display: grid; justify-items: center; gap: 5px; min-width: 0; padding: 9px 5px; border: 1px solid rgba(163,202,240,.13); border-radius: 12px; background: rgba(5,19,36,.3); transition: transform .2s ease, background .2s ease, border-color .2s ease; }
+        .forecast-day:hover { transform: translateY(-3px); border-color: rgba(69,214,232,.42); background: rgba(42,86,129,.42); }
+        .forecast-label { color: #d2e3f4; font-size: 10px; font-weight: 700; }
+        .forecast-date { color: var(--muted); font-size: 9px; }
+        .forecast-symbol { font-size: 20px; line-height: 1.2; }
+        .forecast-temps { display: flex; gap: 7px; font-size: 11px; }
+        .forecast-high { color: var(--text); font-weight: 750; }
+        .forecast-low { color: var(--muted); }
+        .forecast-rain { color: #8bdcff; font-size: 9px; }
+        .weather-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+        .weather-actions .text-link { margin-top: 0; color: #9fd9ff; }
+        .weather-status { min-height: 12px; margin-top: 5px; color: var(--muted); font-size: 9px; }
+        a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 5px; }
+
+        @media (min-width: 1101px) and (min-height: 700px) {
+            body { height: 100vh; min-height: 0; overflow: hidden; padding: 10px clamp(14px, 2vw, 28px); }
+            .page { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; }
+            .hero, .stats-grid, .main-grid { margin: 0; }
+            .hero { min-height: 98px; padding: 14px 22px; }
+            .eyebrow { margin-bottom: 5px; font-size: 10px; }
+            h1 { font-size: clamp(22px, 2.5vw, 30px); }
+            .hero-date strong { font-size: 23px; }
+            .stat-card { min-height: 92px; padding: 11px 14px; }
+            .stat-icon { width: 31px; height: 31px; }
+            .stat-value { margin-top: 6px; font-size: 24px; }
+            .stat-note { margin-top: 4px; }
+            .main-grid { min-height: 0; gap: 10px; }
+            .panel { padding: 14px 16px; }
+            .section-heading { margin-bottom: 10px; }
+            .chart { height: min(24vh, 215px); }
+            .chart-empty { min-height: 130px; }
+            .attendance-summary { grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
+            .donut { width: 108px; }
+            .donut-inner { width: 82px; }
+            .legend { gap: 7px; }
+            .legend-row { font-size: 11px; }
+            .text-link { margin-top: 8px; }
+            .weather-panel { padding: 11px 16px; }
+            .weather-top { margin-bottom: 7px; }
+            .weather-current { margin-bottom: 8px; }
+            .forecast-day { gap: 2px; padding: 4px; }
+            .forecast-symbol { font-size: 18px; }
+            .forecast-rain, .forecast-date { font-size: 8px; }
+            .forecast-temps { font-size: 10px; }
+            .weather-actions { margin-top: 5px; }
+            .weather-status { margin-top: 2px; }
+        }
+
+        @media (max-width: 1100px) {
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            .hero { grid-template-columns: 1fr; gap: 18px; min-height: 0; padding: 23px; }
+            .hero-date { text-align: left; }
+            .hero-date strong { font-size: 24px; }
+            .stats-grid { gap: 10px; }
+            .stat-card { min-height: 104px; padding: 13px; }
+            .stat-value { font-size: 26px; }
+            .attendance-summary { grid-template-columns: 1fr; justify-items: center; }
+            .legend { width: 100%; }
+            .weather-current { align-items: flex-start; flex-wrap: wrap; }
+            .weather-metrics { width: 100%; margin-left: 0; }
+            .weather-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .forecast-day { padding: 9px 4px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page" id="home-dashboard">
+        <section class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Өдрийн үйл ажиллагааны тойм</p>
+                <h1 id="section-title">Замын хэсгийн хяналтын төв</h1>
+            </div>
+            <div class="hero-date">
+                <strong id="date-number"></strong>
+                <span id="date-long"></span>
+            </div>
+        </section>
+
+        <section class="grid stats-grid" aria-label="Өдрийн гол үзүүлэлт">
+            <article class="stat-card">
+                <div class="stat-head"><span class="stat-label">Нийт ажилтан</span><span class="stat-icon">♙</span></div>
+                <strong class="stat-value" id="staff-total">—</strong>
+                <span class="stat-note">Ирцийн ажилтны бүртгэлээс</span>
+            </article>
+            <article class="stat-card">
+                <div class="stat-head"><span class="stat-label">Өнөөдөр ажилд</span><span class="stat-icon">✓</span></div>
+                <strong class="stat-value" id="staff-present">—</strong>
+                <span class="stat-note" id="staff-present-note">Ажилд + илүү цаг</span>
+            </article>
+            <article class="stat-card">
+                <div class="stat-head"><span class="stat-label">Ирц бүртгэсэн</span><span class="stat-icon">◷</span></div>
+                <strong class="stat-value" id="attendance-recorded">—</strong>
+                <span class="stat-note" id="attendance-recorded-note">Өнөөдрийн бүртгэл</span>
+            </article>
+        </section>
+
+        <section class="grid main-grid">
+            <article class="panel">
+                <div class="section-heading">
+                    <div><h2>Түлш зарцуулалтын хөдөлгөөн</h2><p>Сүүлийн 7 хоног · автомашин + АБ-4 + гар багаж</p></div>
+                    <span class="tag" id="trend-caption">Түлш зарцуулалт</span>
+                </div>
+                <div class="chart-wrap" id="trend-chart"></div>
+            </article>
+            <article class="panel">
+                <div class="section-heading">
+                    <div><h2>Өнөөдрийн ажилтны ирц</h2><p id="attendance-subtitle">Бүртгэлийн хамрах хүрээ</p></div>
+                    <span class="tag" id="coverage-tag">—</span>
+                </div>
+                <div class="attendance-summary">
+                    <div class="donut" id="attendance-donut">
+                        <div class="donut-inner"><strong id="attendance-percent">—</strong><span>бүртгэгдсэн</span></div>
+                    </div>
+                    <div class="legend" id="attendance-legend"></div>
+                </div>
+                <a class="text-link" href="#" data-dashboard-page="Ирц бүртгэл">Ирцийн бүртгэл нээх <span>→</span></a>
+            </article>
+            <article class="panel weather-panel">
+                <div class="weather-content">
+                    <div class="weather-top">
+                        <div>
+                            <div class="section-heading" style="margin:0">
+                                <div><h2>7 хоногийн цаг агаар</h2><p>Өнөөдрийн нөхцөл · <span class="weather-location" id="weather-location">Улаанбаатар</span></p></div>
+                            </div>
+                        </div>
+                        <span class="tag" id="weather-updated">Ачаалж байна</span>
+                    </div>
+                    <div class="weather-current">
+                        <div class="weather-temp"><span class="weather-symbol" id="weather-symbol">…</span><strong id="weather-temperature">—°</strong></div>
+                        <span class="weather-desc" id="weather-description">Цаг агаарын мэдээ ачаалж байна.</span>
+                        <span class="weather-range" id="weather-range"></span>
+                        <div class="weather-metrics">
+                            <span>Салхи <strong id="weather-wind">—</strong></span>
+                            <span>Чийгшил <strong id="weather-humidity">—</strong></span>
+                            <span>Мэдрэгдэх <strong id="weather-feels">—</strong></span>
+                            <span>Тунадас <strong id="weather-rain">—</strong></span>
+                        </div>
+                    </div>
+                    <div class="weather-forecast" id="weather-forecast" aria-label="Ирэх 7 хоногийн цаг агаар"></div>
+                    <div class="weather-actions">
+                        <a class="text-link" href="#" id="change-weather-location">Байршил сонгох</a>
+                        <a class="text-link" href="#" id="refresh-weather">Шинэчлэх</a>
+                    </div>
+                    <div class="weather-status" id="weather-status" role="status"></div>
+                </div>
+            </article>
+        </section>
+
+    </main>
+
+    <script>
+        const ATTENDANCE_KEY = 'irts_attendance';
+        const EMPLOYEES_KEY = 'irts_employees';
+        const FUEL_KEY = 'railops_fuel_simple_table_v2';
+        const FUEL_FRAME_PATH = 'benzin.html';
+        const WEATHER_LOCATION_KEY = 'dashboard_weather_location';
+        const DEFAULT_WEATHER_LOCATION = {
+            name: 'Улаанбаатар',
+            latitude: 47.9184,
+            longitude: 106.9177
+        };
+        const MONTH_NAMES_MN = ['1-р сар', '2-р сар', '3-р сар', '4-р сар', '5-р сар', '6-р сар', '7-р сар', '8-р сар', '9-р сар', '10-р сар', '11-р сар', '12-р сар'];
+        const WEEKDAY_NAMES_MN = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
+        const WEEKDAY_LONG_NAMES_MN = ['Ням гараг', 'Даваа гараг', 'Мягмар гараг', 'Лхагва гараг', 'Пүрэв гараг', 'Баасан гараг', 'Бямба гараг'];
+        const ATTENDANCE_STATUSES = [
+            { key: 'ажилд', label: 'Ажилд', color: '#39d6a0' },
+            { key: 'илүү цаг', label: 'Илүү цаг', color: '#53b5ff' },
+            { key: 'өвчтэй', label: 'Өвчтэй', color: '#ff7387' },
+            { key: 'тасалсан', label: 'Тасалсан', color: '#ffbf5b' },
+            { key: 'чөлөөтэй', label: 'Чөлөөтэй', color: '#b796ff' },
+            { key: 'амарсан', label: 'Амарсан', color: '#8394aa' },
+            { key: 'ээлжийн амралт', label: 'Ээлжийн амралт', color: '#f08cce' },
+            { key: 'томилолт', label: 'Томилолт', color: '#46d1d8' },
+            { key: 'бусад', label: 'Бусад', color: '#98a9bc' }
+        ];
+
+        function readStoredJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (error) {
+                console.error(`${key} мэдээллийг уншиж чадсангүй:`, error);
+                return fallback;
+            }
+        }
+
+        function localDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function getSectionTitle() {
+            const key = sessionStorage.getItem('ubtz:active-section-key') || '';
+            const match = key.match(/^road-(\d+)$/);
+            if (!match) return 'Замын хэсгийн хяналтын төв';
+            const number = Number(match[1]);
+            return number <= 6 ? `Замын ${number}-р хэсэг` : `Замын ${number} хэсэг`;
+        }
+
+        function getAttendanceData(today) {
+            const employees = readStoredJson(EMPLOYEES_KEY, []);
+            const storedAttendance = readStoredJson(ATTENDANCE_KEY, {});
+            const roster = Array.isArray(employees) ? employees : [];
+            const attendance = storedAttendance && typeof storedAttendance === 'object' && !Array.isArray(storedAttendance)
+                ? storedAttendance
+                : {};
+            const daily = attendance[today] && typeof attendance[today] === 'object' && !Array.isArray(attendance[today])
+                ? attendance[today]
+                : {};
+            const counts = Object.fromEntries(ATTENDANCE_STATUSES.map(status => [status.key, 0]));
+            let recorded = 0;
+            let present = 0;
+
+            const employeeIds = roster.length
+                ? roster.map(employee => employee.id)
+                : Object.keys(daily);
+            employeeIds.forEach(employeeId => {
+                const status = daily[employeeId];
+                if (!status || !Object.prototype.hasOwnProperty.call(counts, status)) return;
+                counts[status] += 1;
+                recorded += 1;
+                if (status === 'ажилд' || status === 'илүү цаг') present += 1;
+            });
+
+            return { roster, attendance, counts, recorded, present };
+        }
+
+        function renderAttendance(data, today) {
+            const total = data.roster.length;
+            const percentage = total ? Math.round(data.recorded / total * 100) : 0;
+            const chartTotal = total || data.recorded;
+            document.getElementById('staff-total').textContent = total || '—';
+            document.getElementById('staff-present').textContent = total || data.recorded ? data.present : '—';
+            document.getElementById('staff-present-note').textContent = total
+                ? `Ирц бүртгэсэн ${data.recorded} ажилтнаас`
+                : data.recorded ? 'Өдрийн ирцийн бичлэгээс' : 'Ажилтны бүртгэл олдсонгүй';
+            document.getElementById('attendance-recorded').textContent = total
+                ? `${data.recorded}/${total}`
+                : data.recorded || '—';
+            document.getElementById('attendance-recorded-note').textContent = total
+                ? `Бүртгээгүй ${Math.max(0, total - data.recorded)}`
+                : data.recorded ? 'Нийт ажилтны жагсаалт олдсонгүй' : 'Ирцийн бүртгэл алга';
+            document.getElementById('attendance-subtitle').textContent = total
+                ? `${today} · ${total} ажилтны бүртгэл`
+                : `${today} · хадгалсан ирцийн бичлэг`;
+            document.getElementById('coverage-tag').textContent = total
+                ? `${percentage}% бүртгэгдсэн`
+                : data.recorded ? `${data.recorded} бүртгэл` : 'Өгөгдөл алга';
+            document.getElementById('attendance-percent').textContent = total ? `${percentage}%` : '—';
+
+            let angle = 0;
+            const stops = [];
+            ATTENDANCE_STATUSES.forEach(status => {
+                const value = chartTotal ? data.counts[status.key] / chartTotal * 360 : 0;
+                stops.push(`${status.color} ${angle}deg ${angle + value}deg`);
+                angle += value;
+            });
+            if (total - data.recorded > 0) {
+                const value = (total - data.recorded) / total * 360;
+                stops.push(`rgba(133,155,181,.18) ${angle}deg ${angle + value}deg`);
+            }
+            document.getElementById('attendance-donut').style.background = total
+                ? `conic-gradient(${stops.join(',')})`
+                : 'conic-gradient(rgba(133,155,181,.18) 0deg 360deg)';
+
+            const legend = document.getElementById('attendance-legend');
+            legend.replaceChildren();
+            const visibleStatuses = ATTENDANCE_STATUSES.filter(status => data.counts[status.key] > 0);
+            visibleStatuses.forEach(status => {
+                const row = document.createElement('div');
+                row.className = 'legend-row';
+                row.innerHTML = `<span class="legend-name"><span class="legend-dot" style="background:${status.color}"></span></span>`;
+                row.querySelector('.legend-name').append(document.createTextNode(status.label));
+                const count = document.createElement('strong');
+                count.textContent = data.counts[status.key];
+                row.appendChild(count);
+                legend.appendChild(row);
+            });
+            const unrecorded = Math.max(0, total - data.recorded);
+            if (unrecorded) {
+                const row = document.createElement('div');
+                row.className = 'legend-row';
+                const name = document.createElement('span');
+                name.className = 'legend-name';
+                const dot = document.createElement('span');
+                dot.className = 'legend-dot';
+                dot.style.background = 'rgba(133,155,181,.5)';
+                name.append(dot, document.createTextNode('Бүртгээгүй'));
+                const count = document.createElement('strong');
+                count.textContent = total ? unrecorded : '—';
+                row.append(name, count);
+                legend.appendChild(row);
+            }
+            if (!total && !data.recorded) {
+                const note = document.createElement('div');
+                note.className = 'empty-state';
+                note.textContent = 'Ирцийн ажилтны бүртгэл олдсонгүй.';
+                legend.appendChild(note);
+            }
+            if (!visibleStatuses.length && total) {
+                const note = document.createElement('div');
+                note.className = 'empty-state';
+                note.textContent = 'Өнөөдрийн ирцийг хараахан бүртгээгүй байна.';
+                legend.prepend(note);
+            }
+        }
+
+        function createSvgElement(tag, attributes) {
+            const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+            return element;
+        }
+
+        function renderAttendanceTrend(data, today) {
+            const container = document.getElementById('trend-chart');
+            const dates = Array.from({ length: 7 }, (_, index) => {
+                const date = new Date();
+                date.setDate(date.getDate() - (6 - index));
+                return date;
+            });
+            const fuelState = data && data.data ? data.data : data;
+            const records = fuelState && typeof fuelState === 'object'
+                ? {
+                    v: Array.isArray(fuelState.v) ? fuelState.v : [],
+                    a: Array.isArray(fuelState.a) ? fuelState.a : [],
+                    h: Array.isArray(fuelState.h) ? fuelState.h : []
+                }
+                : { v: [], a: [], h: [] };
+            const points = dates.map(date => {
+                const key = localDateKey(date);
+                const vehicle = records.v.reduce((sum, row) =>
+                    String(row.date || '').startsWith(key) ? sum + (Number(row.actual) || 0) : sum, 0);
+                const motor = records.a.reduce((sum, row) =>
+                    String(row.date || '').startsWith(key) ? sum + (Number(row.fuel) || 0) : sum, 0);
+                const tools = records.h.reduce((sum, row) =>
+                    String(row.date || '').startsWith(key) ? sum + (Number(row.fuel) || 0) : sum, 0);
+                return { date, vehicle, motor, tools };
+            });
+            const series = [
+                { key: 'vehicle', label: 'Автомашин', color: '#45a5ff' },
+                { key: 'motor', label: 'АБ-4 мотор', color: '#39d6a0' },
+                { key: 'tools', label: 'Гар багаж', color: '#ffbf5b' }
+            ];
+
+            const width = 640;
+            const height = 220;
+            const left = 42;
+            const right = 12;
+            const top = 14;
+            const bottom = 34;
+            const chartHeight = height - top - bottom;
+            const maxObserved = Math.max(...points.flatMap(point => series.map(item => point[item.key])));
+            const maxValue = Math.max(10, Math.ceil(maxObserved / 10) * 10);
+            const x = index => left + index * (width - left - right) / (points.length - 1);
+            const y = value => top + chartHeight - (value / maxValue) * chartHeight;
+            const svg = createSvgElement('svg', {
+                class: 'chart',
+                viewBox: `0 0 ${width} ${height}`,
+                role: 'img',
+                'aria-label': 'Сүүлийн долоо хоногийн өдөр тутмын түлш зарцуулалтын график'
+            });
+            [0, .25, .5, .75, 1].forEach(ratio => {
+                const value = Math.round(maxValue * ratio);
+                const lineY = y(value);
+                svg.appendChild(createSvgElement('line', { class: 'grid-line', x1: left, x2: width - right, y1: lineY, y2: lineY }));
+                const label = createSvgElement('text', { x: left - 11, y: lineY + 4, 'text-anchor': 'end' });
+                label.textContent = value;
+                svg.appendChild(label);
+            });
+
+            const unit = createSvgElement('text', { x: left - 11, y: top - 3, 'text-anchor': 'end' });
+            unit.textContent = 'л';
+            svg.appendChild(unit);
+
+            points.forEach((point, index) => {
+                const label = createSvgElement('text', { x: x(index), y: height - 10, 'text-anchor': 'middle' });
+                label.textContent = WEEKDAY_NAMES_MN[point.date.getDay()];
+                svg.appendChild(label);
+            });
+
+            series.forEach(item => {
+                const linePath = points.map((point, index) =>
+                    `${index ? 'L' : 'M'} ${x(index)} ${y(point[item.key])}`
+                ).join(' ');
+                svg.appendChild(createSvgElement('path', {
+                    class: 'line',
+                    d: linePath,
+                    style: `stroke:${item.color}`
+                }));
+                points.forEach((point, index) => {
+                    const circle = createSvgElement('circle', {
+                        class: 'point',
+                        cx: x(index),
+                        cy: y(point[item.key]),
+                        r: 4,
+                        style: `fill:${item.color};stroke:${item.color}`
+                    });
+                    const title = createSvgElement('title', {});
+                    title.textContent = `${localDateKey(point.date)} · ${item.label}: ${point[item.key].toFixed(1)} л`;
+                    circle.appendChild(title);
+                    svg.appendChild(circle);
+                });
+            });
+
+            const legend = document.createElement('div');
+            legend.className = 'fuel-legend';
+            series.forEach(item => {
+                const total = points.reduce((sum, point) => sum + point[item.key], 0);
+                const entry = document.createElement('span');
+                entry.className = 'fuel-legend-item';
+                const swatch = document.createElement('span');
+                swatch.className = 'fuel-legend-swatch';
+                swatch.style.backgroundColor = item.color;
+                const label = document.createElement('span');
+                label.textContent = `${item.label}:`;
+                const amount = document.createElement('strong');
+                amount.textContent = `${total.toFixed(1)} л`;
+                entry.append(swatch, label, amount);
+                legend.appendChild(entry);
+            });
+            container.replaceChildren(svg, legend);
+            const weekTotal = points.reduce((sum, point) =>
+                sum + series.reduce((dayTotal, item) => dayTotal + point[item.key], 0), 0);
+            document.getElementById('trend-caption').textContent =
+                `${weekTotal.toFixed(1)} л / 7 хоног`;
+        }
+
+        async function loadFuelTrend(today) {
+            const localState = readStoredJson(FUEL_KEY, null);
+            renderAttendanceTrend(localState || { v: [], a: [], h: [] }, today);
+
+            const config = window.SUPABASE_CONFIG;
+            if (!window.supabase || !config || !config.url || !config.anonKey) return;
+            const sectionKey = sessionStorage.getItem('ubtz:active-section-key') || '__public__';
+            try {
+                const client = window.supabase.createClient(config.url, config.anonKey);
+                const { data: entry, error } = await client
+                    .from('section_autosave_entries')
+                    .select('state')
+                    .eq('section_key', sectionKey)
+                    .eq('frame_path', FUEL_FRAME_PATH)
+                    .eq('state_key', 'full-state')
+                    .maybeSingle();
+                if (error) throw error;
+                if (entry && entry.state) {
+                    renderAttendanceTrend(entry.state, today);
+                }
+            } catch (error) {
+                console.error('Түлш зарцуулалтын мэдээлэл уншиж чадсангүй:', error);
+            }
+        }
+
+        function describeWeather(code) {
+            const descriptions = {
+                0: ['Цэлмэг', '☀️'], 1: ['Ихэнхдээ цэлмэг', '🌤️'], 2: ['Үүл багатай', '⛅'], 3: ['Үүлэрхэг', '☁️'],
+                45: ['Манантай', '🌫️'], 48: ['Хяруутай манан', '🌫️'],
+                51: ['Шиврээ бороо', '🌦️'], 53: ['Шиврээ бороо', '🌦️'], 55: ['Их шиврээ', '🌧️'],
+                61: ['Бага зэргийн бороо', '🌦️'], 63: ['Бороо', '🌧️'], 65: ['Аадар бороо', '🌧️'],
+                71: ['Бага зэргийн цас', '🌨️'], 73: ['Цас', '❄️'], 75: ['Их цас', '❄️'], 77: ['Цасан ширхэг', '🌨️'],
+                80: ['Түр зуурын бороо', '🌦️'], 81: ['Аадар бороо', '🌧️'], 82: ['Хүчтэй аадар', '⛈️'],
+                85: ['Цасан шуурга', '🌨️'], 86: ['Их цасан шуурга', '❄️'],
+                95: ['Аянга цахилгаантай', '⛈️'], 96: ['Мөндөртэй аадар', '⛈️'], 99: ['Хүчтэй мөндөр', '⛈️']
+            };
+            return descriptions[code] || ['Цаг агаарын төлөв тодорхойгүй', '🌡️'];
+        }
+
+        function renderWeatherForecast(daily) {
+            const forecast = document.getElementById('weather-forecast');
+            forecast.replaceChildren();
+            daily.time.slice(0, 7).forEach((dateText, index) => {
+                const date = new Date(`${dateText}T12:00:00`);
+                const [, symbol] = describeWeather(daily.weather_code[index]);
+                const probability = daily.precipitation_probability_max[index];
+                const card = document.createElement('article');
+                card.className = 'forecast-day';
+                card.setAttribute('aria-label', `${index === 0 ? 'Өнөөдөр' : WEEKDAY_LONG_NAMES_MN[date.getDay()]}, ${describeWeather(daily.weather_code[index])[0]}`);
+
+                const label = document.createElement('span');
+                label.className = 'forecast-label';
+                label.textContent = index === 0 ? 'Өнөөдөр' : WEEKDAY_NAMES_MN[date.getDay()];
+                const dayDate = document.createElement('span');
+                dayDate.className = 'forecast-date';
+                dayDate.textContent = `${date.getMonth() + 1}/${date.getDate()}`;
+                const icon = document.createElement('span');
+                icon.className = 'forecast-symbol';
+                icon.textContent = symbol;
+                const temperatures = document.createElement('span');
+                temperatures.className = 'forecast-temps';
+                const high = document.createElement('strong');
+                high.className = 'forecast-high';
+                high.textContent = `${Math.round(daily.temperature_2m_max[index])}°`;
+                const low = document.createElement('span');
+                low.className = 'forecast-low';
+                low.textContent = `${Math.round(daily.temperature_2m_min[index])}°`;
+                temperatures.append(high, low);
+                const rain = document.createElement('span');
+                rain.className = 'forecast-rain';
+                rain.textContent = Number.isFinite(probability) ? `☂ ${probability}%` : '☂ —';
+                card.append(label, dayDate, icon, temperatures, rain);
+                forecast.appendChild(card);
+            });
+        }
+
+        function loadWeather(location) {
+            const status = document.getElementById('weather-status');
+            const updated = document.getElementById('weather-updated');
+            status.textContent = 'Цаг агаарын мэдээ татаж байна…';
+            updated.textContent = 'Шинэчилж байна';
+            const params = new URLSearchParams({
+                latitude: String(location.latitude),
+                longitude: String(location.longitude),
+                current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',
+                daily: 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max',
+                timezone: 'auto',
+                forecast_days: '7'
+            });
+            fetch(`https://api.open-meteo.com/v1/forecast?${params}`)
+                .then(response => {
+                    if (!response.ok) throw new Error(`Цаг агаарын сервер ${response.status} код буцаалаа.`);
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data.current ||
+                        !data.daily ||
+                        !Array.isArray(data.daily.time) ||
+                        !Array.isArray(data.daily.weather_code) ||
+                        !Array.isArray(data.daily.precipitation_probability_max) ||
+                        !Array.isArray(data.daily.temperature_2m_min) ||
+                        !Array.isArray(data.daily.temperature_2m_max) ||
+                        data.daily.time.length < 7 ||
+                        data.daily.weather_code.length < 7 ||
+                        data.daily.temperature_2m_min.length < 7 ||
+                        data.daily.temperature_2m_max.length < 7) {
+                        throw new Error('Цаг агаарын мэдээлэл дутуу ирлээ.');
+                    }
+                    const [description, symbol] = describeWeather(data.current.weather_code);
+                    document.getElementById('weather-location').textContent = location.name;
+                    document.getElementById('weather-symbol').textContent = symbol;
+                    document.getElementById('weather-temperature').textContent = `${Math.round(data.current.temperature_2m)}°`;
+                    document.getElementById('weather-description').textContent = description;
+                    document.getElementById('weather-range').textContent = `Өдрийн хэм: ${Math.round(data.daily.temperature_2m_min[0])}° / ${Math.round(data.daily.temperature_2m_max[0])}°`;
+                    document.getElementById('weather-feels').textContent = `${Math.round(data.current.apparent_temperature)}°C`;
+                    document.getElementById('weather-wind').textContent = `${Math.round(data.current.wind_speed_10m)} км/ц`;
+                    document.getElementById('weather-rain').textContent = `${data.current.precipitation} мм`;
+                    document.getElementById('weather-humidity').textContent = `${data.current.relative_humidity_2m}%`;
+                    renderWeatherForecast(data.daily);
+                    updated.textContent = document.getElementById('clock').textContent;
+                    status.textContent = 'Мэдээллийг Open-Meteo-оос шинэчиллээ.';
+                })
+                .catch(error => {
+                    console.error('Цаг агаарын мэдээ ачаалж чадсангүй:', error);
+                    document.getElementById('weather-description').textContent = 'Цаг агаарын мэдээ ачаалж чадсангүй.';
+                    document.getElementById('weather-range').textContent = '';
+                    status.textContent = 'Интернэт холболтоо шалгаад дахин шинэчилнэ үү.';
+                    updated.textContent = 'Холболтгүй';
+                });
+        }
+
+        function chooseWeatherLocation() {
+            const name = window.prompt('Цаг агаар харах хот, аймаг эсвэл сумын нэрийг оруулна уу:');
+            if (!name || !name.trim()) return;
+            const aliases = {
+                'улаанбаатар': 'Ulaanbaatar',
+                'дархан': 'Darkhan',
+                'дархануул': 'Darkhan',
+                'эрдэнэт': 'Erdenet',
+                'сайншанд': 'Sainshand',
+                'замынүүд': 'Zamiin-Uud',
+                'чойр': 'Choir',
+                'сүхбаатар': 'Sukhbaatar',
+                'мөрөн': 'Murun',
+                'ховд': 'Khovd',
+                'баянхонгор': 'Bayankhongor',
+                'арвайхээр': 'Arvaikheer',
+                'даланзадгад': 'Dalanzadgad',
+                'баруунурт': 'Baruun-Urt',
+                'булган': 'Bulgan',
+                'өндөрхаан': 'Undurkhaan',
+                'чингисхот': 'Undurkhaan'
+            };
+            const normalizedName = name.trim().toLocaleLowerCase('mn').replace(/[\s-]+/g, '');
+            const searchName = aliases[normalizedName] || name.trim();
+            const query = new URLSearchParams({ name: searchName, count: '10', language: 'en', format: 'json' });
+            document.getElementById('weather-status').textContent = 'Байршил хайж байна…';
+            fetch(`https://geocoding-api.open-meteo.com/v1/search?${query}`)
+                .then(response => {
+                    if (!response.ok) throw new Error(`Байршил хайх сервер ${response.status} код буцаалаа.`);
+                    return response.json();
+                })
+                .then(data => {
+                    const results = Array.isArray(data.results) ? data.results : [];
+                    const place = results.find(item => item.country_code === 'MN') || results[0];
+                    if (!place) throw new Error('Оруулсан байршил олдсонгүй.');
+                    const location = {
+                        name: [place.name, place.admin1, place.country].filter(Boolean).join(', '),
+                        latitude: place.latitude,
+                        longitude: place.longitude
+                    };
+                    weatherLocation = location;
+                    try {
+                        localStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(location));
+                    } catch (error) {
+                        console.warn('Цаг агаарын байршлыг түр хадгалж чадсангүй:', error);
+                    }
+                    loadWeather(location);
+                })
+                .catch(error => {
+                    console.error('Байршил сонгоход алдаа гарлаа:', error);
+                    document.getElementById('weather-status').textContent =
+                        error.message === 'Оруулсан байршил олдсонгүй.'
+                            ? 'Байршил олдсонгүй. Дархан, Эрдэнэт зэрэг хот эсвэл латин нэрээр дахин хайна уу.'
+                            : error.message || 'Байршил хайж чадсангүй. Дахин оролдоно уу.';
+                });
+        }
+
+        function sendNavigationRequest(pageKey) {
+            window.parent.postMessage({
+                type: 'ubtz:navigate-page',
+                pageKey: pageKey
+            }, window.location.origin);
+        }
+
+        const now = new Date();
+        const today = localDateKey(now);
+        const attendanceData = getAttendanceData(today);
+        document.getElementById('section-title').textContent = getSectionTitle();
+        document.getElementById('date-number').textContent = `${MONTH_NAMES_MN[now.getMonth()]} ${now.getDate()}`;
+        document.getElementById('date-long').textContent = `${WEEKDAY_LONG_NAMES_MN[now.getDay()]} · ${now.getFullYear()} он`;
+        renderAttendance(attendanceData, today);
+        loadFuelTrend(today);
+
+        const savedLocation = readStoredJson(WEATHER_LOCATION_KEY, DEFAULT_WEATHER_LOCATION);
+        let weatherLocation = savedLocation &&
+            typeof savedLocation.name === 'string' &&
+            Number.isFinite(Number(savedLocation.latitude)) &&
+            Number.isFinite(Number(savedLocation.longitude))
+            ? savedLocation
+            : DEFAULT_WEATHER_LOCATION;
+        loadWeather(weatherLocation);
+
+        document.getElementById('change-weather-location').addEventListener('click', event => {
+            event.preventDefault();
+            chooseWeatherLocation();
+        });
+        document.getElementById('refresh-weather').addEventListener('click', event => {
+            event.preventDefault();
+            loadWeather(weatherLocation);
+        });
+        document.querySelectorAll('[data-dashboard-page]').forEach(link => {
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                sendNavigationRequest(link.dataset.dashboardPage);
+            });
+        });
+    </script>
+</body>
+</html>

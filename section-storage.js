@@ -7,6 +7,7 @@
   const sharedStorageKeys = new Set([
     'railway_orders'
   ]);
+  const sharedMemoryStorage = new Map();
   const prefix = 'ubtz:section:' + sectionKey + ':';
   const storage = window.localStorage;
   const storagePrototype = Object.getPrototypeOf(storage);
@@ -15,6 +16,15 @@
   const originalRemoveItem = storagePrototype.removeItem;
   const originalClear = storagePrototype.clear;
   const originalKey = storagePrototype.key;
+
+  function isQuotaError(error) {
+    return Boolean(error && (
+      error.name === 'QuotaExceededError' ||
+      error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      error.code === 22 ||
+      error.code === 1014
+    ));
+  }
 
   function notifyParent(action, key, value, shared) {
     window.parent.postMessage({
@@ -27,6 +37,47 @@
     }, window.location.origin);
   }
 
+  function notifyStorageListeners(key, value) {
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: key,
+      newValue: value,
+      oldValue: null,
+      storageArea: storage,
+      url: window.location.href
+    }));
+  }
+
+  window.addEventListener('message', function(event) {
+    const message = event.data;
+    if (event.origin !== window.location.origin ||
+        event.source !== window.parent ||
+        !message ||
+        message.type !== 'ubtz:section-storage-restore' ||
+        !sharedStorageKeys.has(message.key) ||
+        !['set', 'remove'].includes(message.action)) {
+      return;
+    }
+
+    if (message.action === 'remove') {
+      sharedMemoryStorage.delete(message.key);
+      originalRemoveItem.call(storage, message.key);
+      notifyStorageListeners(message.key, null);
+      return;
+    }
+
+    const value = String(message.value);
+    try {
+      originalSetItem.call(storage, message.key, value);
+      sharedMemoryStorage.delete(message.key);
+    } catch (error) {
+      if (!isQuotaError(error)) {
+        throw error;
+      }
+      sharedMemoryStorage.set(message.key, value);
+    }
+    notifyStorageListeners(message.key, value);
+  });
+
   Object.defineProperties(storagePrototype, {
     getItem: {
       configurable: true,
@@ -36,6 +87,9 @@
         }
         const storageKey = String(key);
         if (sharedStorageKeys.has(storageKey)) {
+          if (sharedMemoryStorage.has(storageKey)) {
+            return sharedMemoryStorage.get(storageKey);
+          }
           return originalGetItem.call(this, storageKey);
         }
         return originalGetItem.call(this, prefix + storageKey);
@@ -50,7 +104,15 @@
         const storageKey = String(key);
         const storageValue = String(value);
         if (sharedStorageKeys.has(storageKey)) {
-          originalSetItem.call(this, storageKey, storageValue);
+          try {
+            originalSetItem.call(this, storageKey, storageValue);
+            sharedMemoryStorage.delete(storageKey);
+          } catch (error) {
+            if (!isQuotaError(error)) {
+              throw error;
+            }
+            sharedMemoryStorage.set(storageKey, storageValue);
+          }
           notifyParent('set', storageKey, storageValue, true);
           return;
         }
@@ -68,6 +130,7 @@
         }
         const storageKey = String(key);
         if (sharedStorageKeys.has(storageKey)) {
+          sharedMemoryStorage.delete(storageKey);
           originalRemoveItem.call(this, storageKey);
           notifyParent('remove', storageKey, undefined, true);
           return;
@@ -96,7 +159,8 @@
           keys.forEach(key => notifyParent('remove', key));
         }
         sharedStorageKeys.forEach(function(sharedKey) {
-          if (originalGetItem.call(this, sharedKey) !== null) {
+          if (sharedMemoryStorage.has(sharedKey) || originalGetItem.call(this, sharedKey) !== null) {
+            sharedMemoryStorage.delete(sharedKey);
             originalRemoveItem.call(this, sharedKey);
             notifyParent('remove', sharedKey, undefined, true);
           }

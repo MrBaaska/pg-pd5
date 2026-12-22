@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Түлш зарцуулалтын тайлан</title>
+<style>
+:root{--ink:#172536;--line:#8b98a5;--blue:#123d63;--pale:#eef4f8;--accent:#087eaa}*{box-sizing:border-box}body{margin:0;background:#e9eef2;color:var(--ink);font:13px Arial,"Segoe UI",sans-serif}.top{background:#102c48;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.top strong{font-size:17px}.top small{display:block;color:#c2d6e7;margin-top:3px}.tools{display:flex;gap:7px;flex-wrap:wrap}.btn{border:1px solid #a8c1d3;background:#f7fbff;color:#143c5a;border-radius:5px;padding:7px 11px;font-weight:700;cursor:pointer}.btn.primary{background:#087eaa;color:white;border-color:#087eaa}.wrap{max-width:1700px;margin:12px auto;padding:0 12px}.meta{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:8px}.meta label{font-size:12px;font-weight:bold}.meta input{margin-left:6px;padding:6px;border:1px solid #aab6c0;border-radius:4px}.sheet{background:white;border:1px solid #7e8c98;margin-bottom:10px;box-shadow:0 2px 8px #26394a12}.sheet-title{text-align:center;font-weight:700;font-size:15px;padding:6px;border-bottom:1px solid #6e7a85;background:#f5f7f9}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:850px}th,td{border:1px solid #8c969e;text-align:center;padding:4px 5px;height:30px}th{background:#f0f3f5;font-weight:700;white-space:normal}td input,td select{width:100%;height:25px;border:0;background:transparent;text-align:center;color:#182838;font:12px Arial;padding:2px;min-width:0}td input:focus,td select:focus{outline:2px solid #5aaed1;background:#f3fbff}td.note input{text-align:left}td.calc{background:#f7fafc;color:#075e82;font-weight:bold}td.actions{width:42px}td.actions button{border:0;background:#fcecef;color:#a22;border-radius:4px;cursor:pointer}.sectionbar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#f7f9fa;border-bottom:1px solid #aeb8c0}.sectionbar span{font-size:11px;color:#526475}.sectionbar button{padding:5px 9px;font-size:11px}.summary{display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;background:#f7fafc;border-top:1px solid #9da9b2;font-size:12px}.summary b{color:#075e82}.footnote{font-size:11px;color:#586979;padding:7px 9px}.monthbox{display:flex;align-items:center;gap:7px;font-size:12px}.monthbox input{padding:5px;border:1px solid #aab6c0;border-radius:4px}.report{background:white;border:1px solid #8b98a5;padding:8px;margin-top:8px}.report h3{margin:0 0 7px;font-size:13px}.reportline{display:flex;gap:20px;flex-wrap:wrap;font-size:12px}.reportline b{color:#075e82}@media(max-width:760px){.top{align-items:flex-start;flex-direction:column}.meta{align-items:flex-start;flex-direction:column}.wrap{padding:0 6px}.sheet-title{font-size:13px}}
+@media print{body{background:#fff}.top .tools,.sectionbar button,.actions,.meta .monthbox{display:none!important}.wrap{max-width:none;margin:0;padding:0}.sheet{box-shadow:none;margin-bottom:6px}.top{background:#fff;color:#000;border-bottom:1px solid #333;padding:5px}.top small{color:#333}td input,td select{color:#000}table{min-width:0}th,td{padding:3px;height:24px}}
+</style><style>
+.monthbox{flex-wrap:wrap}
+.rate-settings{position:relative;display:block;width:max-content;max-width:100%;z-index:30}
+.rate-settings>summary{list-style:none;cursor:pointer;text-align:left}
+.rate-settings>summary::-webkit-details-marker{display:none}
+.rate-settings-content{position:absolute;top:calc(100% + 6px);left:0;right:auto;z-index:40;width:min(760px,calc(100vw - 24px));max-height:70vh;overflow:auto;padding:8px 10px;background:#fff;border:1px solid #7e8c98;box-shadow:0 8px 24px #26394a55}
+.rate-table{width:min(100%,760px);min-width:500px;margin:6px 0 12px}
+.rate-table th,.rate-table td{height:auto}
+.rate-table input{width:100%;padding:5px}
+.rate-help{font-size:11px;color:#586979;margin:4px 0 8px}
+@media(max-width:760px){
+ .rate-settings{width:100%}
+ .rate-settings>summary{width:100%}
+ .rate-settings-content{position:absolute;width:calc(100vw - 24px);min-width:0}
+ .rate-table{min-width:500px}
+}
+@media print{.rate-settings{display:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+</head><body>
+<main class="wrap">
+<details class="no-print rate-settings">
+<summary class="btn">Тооцооллын норм тохируулах</summary>
+<div class="rate-settings-content"><p class="rate-help">Автомашины норм нь шинэ мөрийн эхлэх утга; тухайн мөрийн утгыг өөрчилж болно. Багажийн норм нь нэрээр нь шинэ мөрт санал болгогдоно. Өмнөх мөрүүдийн утга өөрчлөгдөхгүй.</p><table class="rate-table"><thead><tr><th>Автомашин</th><th>Зуны норм (л/100 км)</th><th>Өвлийн норм (л/100 км)</th></tr></thead><tbody><tr><td>ЗИЛ-130</td><td><input type="number" min="0" step="0.1" id="zilSummer" aria-label="ЗИЛ-130 зуны норм"></td><td><input type="number" min="0" step="0.1" id="zilWinter" aria-label="ЗИЛ-130 өвлийн норм"></td></tr><tr><td>Пургон</td><td><input type="number" min="0" step="0.1" id="purgonSummer" aria-label="Пургон зуны норм"></td><td><input type="number" min="0" step="0.1" id="purgonWinter" aria-label="Пургон өвлийн норм"></td></tr></tbody></table><h3>Гар багажийн норм (л/цаг)</h3><table class="rate-table"><thead><tr><th>Багажны нэр</th><th>Норм (л/цаг)</th><th></th></tr></thead><tbody id="toolRateRows"></tbody></table><datalist id="toolRateOptions"></datalist><button class="btn" onclick="addToolRate()">＋ Багажийн норм нэмэх</button></div>
+</details>
+<section class="sheet"><div class="sheet-title">Хэсгийн автомашин ажилласан тайлан</div><div class="sectionbar"><span>Мөрүүд автомашинаар ангилагдаж, нэмсэн дарааллаар харагдана. Спидометрийн эхний заалт тухайн машины өмнөх мөрийн эцсийн заалтаас автоматаар авна.</span><button class="btn" onclick="addVehicle()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="vehicles"><thead><tr><th style="width:10%">Он, сар, өдөр</th><th style="width:10%">Автомашины төрөл</th><th style="width:10%">Спидометр эхлэх</th><th style="width:10%">Спидометр дуусах</th><th style="width:9%">Өвөл / зун</th><th style="width:8%">Явсан км</th><th style="width:10%">Норм л/100 км</th><th style="width:11%">Норм түлш (л)</th><th style="width:11%">Зарцуулсан түлш (л)</th><th>Тайлбар / явсан чиглэл</th><th style="width:4%"></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5"></td><td class="calc">Нийт явсан:<br><b id="vkm">0 км</b></td><td></td><td class="calc">Норматив:<br><b id="vnorm">0.00 л</b></td><td class="calc">Бодит: <b id="vactual">0.00 л</b><br>Зөрүү: <b id="vdiff">0.00 л</b></td><td colspan="2"></td></tr></tfoot></table></div><div class="footnote">Улирлын суурь нормыг “Тооцооллын норм тохируулах” цэсээс тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
+<section class="sheet"><div class="sheet-title">АБ-4 мотор ажиллуулсан тайлан</div><div class="sectionbar"><span>Эхлэх, дуусах цаг минутын зөрүүгээр ажилласан хугацаа гарна.</span><button class="btn" onclick="addAB()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="ab"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:12%">Эхлэх цаг, мин</th><th style="width:12%">Дуусах цаг, мин</th><th style="width:10%">Ажилласан мин</th><th style="width:19%">Ашигласан багаж</th><th style="width:11%">Норм (л/цаг)</th><th style="width:11%">Түлш (л)</th><th>Тайлбар / хийсэн ажил</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="abmin">0 мин</b></span><span>Нийт түлш: <b id="abfuel">0.00 л</b></span></div><div class="footnote">Жишээ багаж: ЭШП чигжигч, гагнуурын аппарат. АБ-4 моторын тогтмол норм: 3.3 л/цаг.</div></section>
+<section class="sheet"><div class="sheet-title">Түлшээр ажилладаг гар багаж хэрэгслийн тайлан</div><div class="sectionbar"><span>Багажны нэр, ажилласан минут, цагийн нормоор түлш автоматаар тооцно.</span><button class="btn" onclick="addHand()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="hand"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:18%">Багажны нэр</th><th style="width:14%">Ажилласан мин</th><th style="width:14%">Норм (л/цаг)</th><th style="width:16%">Түлш зарцуулалт (л)</th><th>Тайлбар / зориулалт</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="hmin">0 мин</b></span><span>Нийт түлш: <b id="hfuel">0.00 л</b></span></div><div class="footnote">Багажны нормыг “Тооцооллын норм тохируулах” цэсэд нэр тус бүрээр тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
+<section class="report"><h3>Сарын нэгтгэл — <span id="reportMonth"></span></h3><div class="reportline"><span>Автомашин: <b id="mv">0.00 л</b></span><span>АБ-4: <b id="ma">0.00 л</b></span><span>Гар багаж: <b id="mh">0.00 л</b></span><span>Нийт: <b id="mt">0.00 л</b></span></div></section></main>
+<script>
+const KEY='railops_fuel_simple_table_v2',RATE_KEY='railops_fuel_rates_v1',AB_RATE=3.3;let data=JSON.parse(localStorage.getItem(KEY)||'{"v":[],"a":[],"h":[]}');const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),n=x=>Number(x)||0,fmt=x=>n(x).toFixed(2);
+const DEFAULT_RATES={vehicles:{zil:{summer:46.3,winter:48},purgon:{summer:19.5,winter:21.8}},tools:[]};
+let storedRates=JSON.parse(localStorage.getItem(RATE_KEY)||'{}')||{},rates={vehicles:{zil:Object.assign({},DEFAULT_RATES.vehicles.zil,storedRates.vehicles&&storedRates.vehicles.zil||{}),purgon:Object.assign({},DEFAULT_RATES.vehicles.purgon,storedRates.vehicles&&storedRates.vehicles.purgon||{})},tools:Array.isArray(storedRates.tools)?storedRates.tools.filter(t=>t&&typeof t.name==='string').map(t=>({name:t.name,rate:n(t.rate)})):[]};
+function row(table,values,types,calcIndex,handler){let tr=document.createElement('tr');values.forEach((v,i)=>{let td=document.createElement('td');if(i===values.length-1&&types[i]==='action'){td.className='actions';td.innerHTML='<button title="Мөр устгах">×</button>';td.firstChild.onclick=()=>{tr.remove();recalc()}}else if(types[i]==='calc'){td.className='calc';td.textContent=v}else{let isSelect=types[i]==='select'||types[i]==='vehicle',el=document.createElement(isSelect?'select':'input');if(isSelect){let options=types[i]==='vehicle'?[['zil','ЗИЛ-130'],['purgon','Пургон']]:[['summer','Зун'],['winter','Өвөл']];options.forEach(([value,label])=>{let o=document.createElement('option');o.value=value;o.textContent=label;el.append(o)})}else{el.type=types[i]||'text'}el.value=v??'';el.addEventListener(isSelect?'change':'input',event=>{handler(tr,event);recalc()});td.append(el)}tr.append(td)});$(table).querySelector('tbody').append(tr);handler(tr);recalc();return tr}
+const vehicleRate=(vehicle,season)=>n(rates.vehicles[vehicle==='purgon'?'purgon':'zil'][season==='winter'?'winter':'summer']);
+const toolRate=name=>{let tool=rates.tools.find(t=>t.name.trim().toLowerCase()===(name||'').trim().toLowerCase());return tool?n(tool.rate):null};
+function saveRateConfig(){localStorage.setItem(RATE_KEY,JSON.stringify(rates))}
+function updateToolOptions(){let list=$('toolRateOptions');list.textContent='';let seen=new Set();rates.tools.forEach(t=>{let name=t.name.trim(),key=name.toLowerCase();if(!name||seen.has(key))return;seen.add(key);let option=document.createElement('option');option.value=name;list.append(option)})}
+function renderToolRates(){let body=$('toolRateRows');body.textContent='';rates.tools.forEach((tool,index)=>{let tr=document.createElement('tr'),nameCell=document.createElement('td'),rateCell=document.createElement('td'),actionCell=document.createElement('td'),name=document.createElement('input'),rate=document.createElement('input'),remove=document.createElement('button');name.value=tool.name;name.placeholder='Багажны нэр';name.setAttribute('aria-label','Багажны нэр');rate.type='number';rate.min='0';rate.step='0.1';rate.value=tool.rate;rate.setAttribute('aria-label','Норм л/цаг');remove.type='button';remove.className='btn';remove.textContent='Устгах';name.addEventListener('input',()=>{tool.name=name.value;saveRateConfig();updateToolOptions()});rate.addEventListener('input',()=>{tool.rate=n(rate.value);saveRateConfig()});remove.addEventListener('click',()=>{rates.tools.splice(index,1);saveRateConfig();renderToolRates()});nameCell.append(name);rateCell.append(rate);actionCell.append(remove);tr.append(nameCell,rateCell,actionCell);body.append(tr)});updateToolOptions()}
+function addToolRate(){rates.tools.push({name:'',rate:0});renderToolRates();$('toolRateRows').lastElementChild.querySelector('input').focus()}
+function initRateSettings(){[['zil','summer','zilSummer'],['zil','winter','zilWinter'],['purgon','summer','purgonSummer'],['purgon','winter','purgonWinter']].forEach(([vehicle,season,id])=>{let input=$(id);input.value=rates.vehicles[vehicle][season];input.addEventListener('input',()=>{rates.vehicles[vehicle][season]=n(input.value);saveRateConfig()})});renderToolRates()}
+function syncVehicleRows(){
+ let body=$('vehicles').querySelector('tbody'),rows=[...body.querySelectorAll('tr')],nextOrder=rows.reduce((max,tr)=>Math.max(max,Number(tr.dataset.rowOrder)||0),0)+1;
+ rows.forEach(tr=>{if(!tr.dataset.rowOrder)tr.dataset.rowOrder=String(nextOrder++)});
+ let order=new Map(rows.map(tr=>[tr,Number(tr.dataset.rowOrder)]));
+ rows.sort((a,b)=>{let av=a.children[1].querySelector('select')?.value,bv=b.children[1].querySelector('select')?.value;return(av==='purgon'?1:0)-(bv==='purgon'?1:0)||order.get(a)-order.get(b)});
+ let current=[...body.querySelectorAll('tr')];
+ if(rows.some((tr,i)=>tr!==current[i])){let active=document.activeElement,activeRow=active.closest('tr');rows.forEach(tr=>body.append(tr));if(activeRow&&body.contains(activeRow))active.focus()}
+ let previous={};
+ rows.forEach(tr=>{let c=tr.children,vehicle=c[1].querySelector('select')?.value||'zil',start=c[2].querySelector('input'),end=c[3].querySelector('input'),hasPrevious=Object.prototype.hasOwnProperty.call(previous,vehicle);if(hasPrevious&&previous[vehicle]){start.value=previous[vehicle];start.readOnly=true;start.dataset.autofilled='true';start.title='Өмнөх бүртгэлийн эцсийн заалтаар автоматаар бөглөгдсөн'}else{if(start.dataset.autofilled==='true')start.value='';start.readOnly=false;delete start.dataset.autofilled;start.title=''}previous[vehicle]=end.value})
+}
+function addVehicle(d={}){let vehicle=d.vehicle||'zil',season=d.season||'summer',initialRate=d.norm??vehicleRate(vehicle,season);row('vehicles',[d.date||today(),vehicle,d.start??'',d.end??'',season,'0',initialRate,'0.00',d.actual??'',d.note||'','×'],['date','vehicle','number','number','select','calc','number','calc','number','text','action'],0,(tr,event)=>{let c=tr.children,vehicleSelect=c[1].querySelector('select'),seasonSelect=c[4].querySelector('select'),rateInput=c[6].querySelector('input'),vehicle=vehicleSelect.value,season=seasonSelect.value;if(event&&(event.target===vehicleSelect||event.target===seasonSelect))rateInput.value=vehicleRate(vehicle,season).toFixed(1);let km=n(c[3].querySelector('input')?.value)-n(c[2].querySelector('input')?.value),rate=n(rateInput.value),lit=Math.max(0,km)*rate/100;c[5].textContent=fmt(Math.max(0,km));c[7].textContent=fmt(lit)})}
+function addAB(d={}){row('ab',[d.date||today(),d.start||'',d.end||'','0',d.tool||'ЭШП чигжигч',AB_RATE.toFixed(1),'0.00',d.note||'','×'],['date','time','time','calc','text','calc','calc','text','action'],0,tr=>{let c=tr.children,mins=timeMin(c[1].querySelector('input')?.value,c[2].querySelector('input')?.value);c[3].textContent=mins;c[5].textContent=AB_RATE.toFixed(1);c[6].textContent=fmt(mins/60*AB_RATE)})}
+function timeMin(a,b){function m(s){let p=(s||'').split(':').map(Number);return p.length===2?p[0]*60+p[1]:n(s)}let x=m(a),y=m(b);return y>=x?y-x:(y+1440-x)}
+function addHand(d={}){let tool=d.tool||'Өрөм',initialRate=d.rate??(toolRate(tool)??'');let tr=row('hand',[d.date||today(),tool,d.minutes??'',initialRate,'0.00',d.note||'','×'],['date','text','number','number','calc','text','action'],0,(tr,event)=>{let c=tr.children,toolInput=c[1].querySelector('input'),rateInput=c[3].querySelector('input');if(event&&event.target===toolInput){let configured=toolRate(toolInput.value);if(configured!==null)rateInput.value=configured}let mins=n(c[2].querySelector('input')?.value),rate=n(rateInput.value);c[4].textContent=fmt(mins/60*rate)});tr.children[1].querySelector('input').setAttribute('list','toolRateOptions')}
+function collect(id){return [...$(id).querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.querySelector('input,select')?.value??td.textContent))}
+function read(){data.v=collect('vehicles').map(r=>({date:r[0],vehicle:r[1],start:n(r[2]),end:n(r[3]),season:r[4],km:Math.max(0,n(r[3])-n(r[2])),norm:n(r[6]),normal:Math.max(0,n(r[3])-n(r[2]))*n(r[6])/100,actual:n(r[8]),note:r[9]}));data.a=collect('ab').map(r=>({date:r[0],start:r[1],end:r[2],minutes:timeMin(r[1],r[2]),tool:r[4],rate:n(r[5]),fuel:timeMin(r[1],r[2])/60*n(r[5]),note:r[7]}));data.h=collect('hand').map(r=>({date:r[0],tool:r[1],minutes:n(r[2]),rate:n(r[3]),fuel:n(r[2])/60*n(r[3]),note:r[5]}))}
+function recalc(){syncVehicleRows();read();let km=data.v.reduce((s,x)=>s+x.km,0),norm=data.v.reduce((s,x)=>s+x.normal,0),act=data.v.reduce((s,x)=>s+x.actual,0);$('vkm').textContent=fmt(km)+' км';$('vnorm').textContent=fmt(norm)+' л';$('vactual').textContent=fmt(act)+' л';$('vdiff').textContent=(act-norm>=0?'+':'')+fmt(act-norm)+' л';$('abmin').textContent=data.a.reduce((s,x)=>s+x.minutes,0)+' мин';$('abfuel').textContent=fmt(data.a.reduce((s,x)=>s+x.fuel,0))+' л';$('hmin').textContent=data.h.reduce((s,x)=>s+x.minutes,0)+' мин';$('hfuel').textContent=fmt(data.h.reduce((s,x)=>s+x.fuel,0))+' л';monthly()}
+function monthly(){let m=today().slice(0,7),sum=(arr,key)=>arr.filter(x=>x.date?.startsWith(m)).reduce((s,x)=>s+n(x[key]),0),v=sum(data.v,'actual'),a=sum(data.a,'fuel'),h=sum(data.h,'fuel');$('reportMonth').textContent=m;$('mv').textContent=fmt(v)+' л';$('ma').textContent=fmt(a)+' л';$('mh').textContent=fmt(h)+' л';$('mt').textContent=fmt(v+a+h)+' л'}
+let benzinSupabase=null,benzinSaveTimer=null;
+
+function getBenzinSectionKey(){
+  return sessionStorage.getItem('ubtz:active-section-key') || '__public__';
+}
+
+function initBenzinSupabase(){
+  const config=window.SUPABASE_CONFIG;
+  if(!window.supabase||!config||!config.url||!config.anonKey)return null;
+  return window.supabase.createClient(config.url,config.anonKey);
+}
+
+async function loadBenzinCloud(){
+  benzinSupabase=initBenzinSupabase();
+  if(!benzinSupabase)return;
+  const {data:entry,error}=await benzinSupabase
+    .from('section_autosave_entries')
+    .select('state')
+    .eq('section_key',getBenzinSectionKey())
+    .eq('frame_path','benzin.html')
+    .eq('state_key','full-state')
+    .maybeSingle();
+  if(error){console.error('Бензин зарцуулалтын мэдээлэл уншиж чадсангүй:',error);return;}
+  if(!entry||!entry.state)return;
+  if(entry.state.data&&Array.isArray(entry.state.data.v)&&Array.isArray(entry.state.data.a)&&Array.isArray(entry.state.data.h)){
+    data=entry.state.data;
+  }
+  if(entry.state.rates&&entry.state.rates.vehicles){
+    rates=entry.state.rates;
+  }
+  localStorage.setItem(KEY,JSON.stringify(data));
+  localStorage.setItem(RATE_KEY,JSON.stringify(rates));
+}
+
+function scheduleBenzinCloudSave(){
+  read();
+  clearTimeout(benzinSaveTimer);
+  benzinSaveTimer=setTimeout(()=>saveBenzinCloud(),700);
+}
+
+async function saveBenzinCloud(){
+  benzinSupabase=benzinSupabase||initBenzinSupabase();
+  if(!benzinSupabase)return;
+  read();
+  const record={
+    section_key:getBenzinSectionKey(),
+    frame_path:'benzin.html',
+    state_key:'full-state',
+    state:{data:data,rates:rates},
+    updated_at:new Date().toISOString()
+  };
+  const {error}=await benzinSupabase
+    .from('section_autosave_entries')
+    .upsert(record,{onConflict:'section_key,frame_path,state_key'});
+  if(error)console.error('Бензин зарцуулалтын мэдээлэл Supabase-д хадгалж чадсангүй:',error);
+}
+
+const originalSaveRateConfig=saveRateConfig;
+saveRateConfig=function(){
+  originalSaveRateConfig();
+  scheduleBenzinCloudSave();
+};
+
+const originalRecalc=recalc;
+recalc=function(){
+  originalRecalc();
+  scheduleBenzinCloudSave();
+};
+
+async function bootstrapBenzin(){
+  await loadBenzinCloud();
+  initRateSettings();
+  if(data.v.length){data.v.forEach(x=>addVehicle(x))}else addVehicle();
+  if(data.a.length){data.a.forEach(x=>addAB(x))}else addAB();
+  if(data.h.length){data.h.forEach(x=>addHand(x))}else addHand();
+  recalc();
+}
+
+window.addEventListener('pagehide', function(){
+  clearTimeout(benzinSaveTimer);
+  saveBenzinCloud();
+});
+
+bootstrapBenzin();
+</script></body></html>

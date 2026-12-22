@@ -818,7 +818,10 @@ function saveEmployeeDirectory(){
   employees=synchronized.attendance;
   nextId=employees.reduce((max,employee)=>Math.max(max,Number(employee.id)||0),0)+1;
 }
-function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function todayStr(){
+  const today=new Date();
+  return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+}
 function fmtDate(d){ if(!d)return''; const [y,m,day]=d.split('-'); return `${y}.${m}.${day}`; }
 function getInitial(name){ const p=name.split(' '); return p[p.length-1].charAt(0).toUpperCase(); }
 function getDayStatus(dateStr,empId){
@@ -867,7 +870,7 @@ function goToday(){ datePicker.value=todayStr(); renderDaily(); }
 function shiftDate(delta){
   const d = new Date(datePicker.value || todayStr());
   d.setDate(d.getDate() + delta);
-  datePicker.value = d.toISOString().split('T')[0];
+  datePicker.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   renderDaily();
 }
 datePicker.addEventListener('change', renderDaily);
