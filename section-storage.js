@@ -1,4 +1,8 @@
 (function() {
+  const urlSectionKey = new URLSearchParams(window.location.search).get('section_key');
+  if (urlSectionKey) {
+    window.sessionStorage.setItem('ubtz:active-section-key', urlSectionKey);
+  }
   const sectionKey = window.sessionStorage.getItem('ubtz:active-section-key');
   if (!sectionKey || window.parent === window) {
     return;

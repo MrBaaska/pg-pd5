@@ -29,16 +29,28 @@
 <main class="wrap">
 <details class="no-print rate-settings">
 <summary class="btn">Тооцооллын норм тохируулах</summary>
-<div class="rate-settings-content"><p class="rate-help">Автомашины норм нь шинэ мөрийн эхлэх утга; тухайн мөрийн утгыг өөрчилж болно. Багажийн норм нь нэрээр нь шинэ мөрт санал болгогдоно. Өмнөх мөрүүдийн утга өөрчлөгдөхгүй.</p><table class="rate-table"><thead><tr><th>Автомашин</th><th>Зуны норм (л/100 км)</th><th>Өвлийн норм (л/100 км)</th></tr></thead><tbody><tr><td>ЗИЛ-130</td><td><input type="number" min="0" step="0.1" id="zilSummer" aria-label="ЗИЛ-130 зуны норм"></td><td><input type="number" min="0" step="0.1" id="zilWinter" aria-label="ЗИЛ-130 өвлийн норм"></td></tr><tr><td>Пургон</td><td><input type="number" min="0" step="0.1" id="purgonSummer" aria-label="Пургон зуны норм"></td><td><input type="number" min="0" step="0.1" id="purgonWinter" aria-label="Пургон өвлийн норм"></td></tr></tbody></table><h3>Гар багажийн норм (л/цаг)</h3><table class="rate-table"><thead><tr><th>Багажны нэр</th><th>Норм (л/цаг)</th><th></th></tr></thead><tbody id="toolRateRows"></tbody></table><datalist id="toolRateOptions"></datalist><button class="btn" onclick="addToolRate()">＋ Багажийн норм нэмэх</button></div>
+<div class="rate-settings-content"><p class="rate-help">Автомашины норм нь шинэ мөрийн эхлэх утга; тухайн мөрийн утгыг өөрчилж болно. Багажийн норм нь нэрээр нь шинэ мөрт санал болгогдоно. Өмнөх мөрүүдийн утга өөрчлөгдөхгүй.</p><table class="rate-table"><thead><tr><th>Автомашин</th><th>Зуны норм (л/100 км)</th><th>Өвлийн норм (л/100 км)</th></tr></thead><tbody><tr><td>ЗИЛ-130</td><td><input type="number" min="0" step="0.1" id="zilSummer" aria-label="ЗИЛ-130 зуны норм"></td><td><input type="number" min="0" step="0.1" id="zilWinter" aria-label="ЗИЛ-130 өвлийн норм"></td></tr><tr><td>Пургон</td><td><input type="number" min="0" step="0.1" id="purgonSummer" aria-label="Пургон зуны норм"></td><td><input type="number" min="0" step="0.1" id="purgonWinter" aria-label="Пургон өвлийн норм"></td></tr></tbody></table><h3>Гар багажийн норм (л/цаг)</h3><table class="rate-table"><thead><tr><th>Багажны нэр</th><th>Норм (л/цаг)</th><th></th></tr></thead><tbody id="toolRateRows"></tbody></table><datalist id="toolRateOptions"></datalist><button type="button" class="btn" id="addToolRateButton">＋ Багажийн норм нэмэх</button></div>
 </details>
-<section class="sheet"><div class="sheet-title">Хэсгийн автомашин ажилласан тайлан</div><div class="sectionbar"><span>Мөрүүд автомашинаар ангилагдаж, нэмсэн дарааллаар харагдана. Спидометрийн эхний заалт тухайн машины өмнөх мөрийн эцсийн заалтаас автоматаар авна.</span><button class="btn" onclick="addVehicle()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="vehicles"><thead><tr><th style="width:10%">Он, сар, өдөр</th><th style="width:10%">Автомашины төрөл</th><th style="width:10%">Спидометр эхлэх</th><th style="width:10%">Спидометр дуусах</th><th style="width:9%">Өвөл / зун</th><th style="width:8%">Явсан км</th><th style="width:10%">Норм л/100 км</th><th style="width:11%">Норм түлш (л)</th><th style="width:11%">Зарцуулсан түлш (л)</th><th style="width:18%">Тайлбар / явсан чиглэл</th><th style="width:4%"></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5"></td><td class="calc">Нийт явсан:<br><b id="vkm">0 км</b></td><td></td><td class="calc">Норматив:<br><b id="vnorm">0.00 л</b></td><td class="calc">Бодит: <b id="vactual">0.00 л</b><br>Зөрүү: <b id="vdiff">0.00 л</b></td><td colspan="2"></td></tr></tfoot></table></div><div class="footnote">Улирлын суурь нормыг “Тооцооллын норм тохируулах” цэсээс тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
-<section class="sheet"><div class="sheet-title">АБ-4 мотор ажиллуулсан тайлан</div><div class="sectionbar"><span>Эхлэх, дуусах цаг минутын зөрүүгээр ажилласан хугацаа гарна.</span><button class="btn" onclick="addAB()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="ab"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:12%">Эхлэх цаг, мин</th><th style="width:12%">Дуусах цаг, мин</th><th style="width:10%">Ажилласан мин</th><th style="width:19%">Ашигласан багаж</th><th style="width:11%">Норм (л/цаг)</th><th style="width:11%">Түлш (л)</th><th>Тайлбар / хийсэн ажил</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="abmin">0 мин</b></span><span>Нийт түлш: <b id="abfuel">0.00 л</b></span></div><div class="footnote">Жишээ багаж: ЭШП чигжигч, гагнуурын аппарат. АБ-4 моторын тогтмол норм: 3.3 л/цаг.</div></section>
-<section class="sheet"><div class="sheet-title">Түлшээр ажилладаг гар багаж хэрэгслийн тайлан</div><div class="sectionbar"><span>Багажны нэр, ажилласан минут, цагийн нормоор түлш автоматаар тооцно.</span><button class="btn" onclick="addHand()">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="hand"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:18%">Багажны нэр</th><th style="width:14%">Ажилласан мин</th><th style="width:14%">Норм (л/цаг)</th><th style="width:16%">Түлш зарцуулалт (л)</th><th>Тайлбар / зориулалт</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="hmin">0 мин</b></span><span>Нийт түлш: <b id="hfuel">0.00 л</b></span></div><div class="footnote">Багажны нормыг “Тооцооллын норм тохируулах” цэсэд нэр тус бүрээр тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
+<section class="sheet"><div class="sheet-title">Хэсгийн автомашин ажилласан тайлан</div><div class="sectionbar"><span>Мөрүүд автомашинаар ангилагдаж, нэмсэн дарааллаар харагдана. Спидометрийн эхний заалт тухайн машины өмнөх мөрийн эцсийн заалтаас автоматаар авна.</span><button type="button" class="btn" id="addVehicleButton">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="vehicles"><thead><tr><th style="width:10%">Он, сар, өдөр</th><th style="width:10%">Автомашины төрөл</th><th style="width:10%">Спидометр эхлэх</th><th style="width:10%">Спидометр дуусах</th><th style="width:9%">Өвөл / зун</th><th style="width:8%">Явсан км</th><th style="width:10%">Норм л/100 км</th><th style="width:11%">Норм түлш (л)</th><th style="width:11%">Зарцуулсан түлш (л)</th><th style="width:18%">Тайлбар / явсан чиглэл</th><th style="width:4%"></th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5"></td><td class="calc">Нийт явсан:<br><b id="vkm">0 км</b></td><td></td><td class="calc">Норматив:<br><b id="vnorm">0.00 л</b></td><td class="calc">Бодит: <b id="vactual">0.00 л</b><br>Зөрүү: <b id="vdiff">0.00 л</b></td><td colspan="2"></td></tr></tfoot></table></div><div class="footnote">Улирлын суурь нормыг “Тооцооллын норм тохируулах” цэсээс тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
+<section class="sheet"><div class="sheet-title">АБ-4 мотор ажиллуулсан тайлан</div><div class="sectionbar"><span>Эхлэх, дуусах цаг минутын зөрүүгээр ажилласан хугацаа гарна.</span><button type="button" class="btn" id="addABButton">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="ab"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:12%">Эхлэх цаг, мин</th><th style="width:12%">Дуусах цаг, мин</th><th style="width:10%">Ажилласан мин</th><th style="width:19%">Ашигласан багаж</th><th style="width:11%">Норм (л/цаг)</th><th style="width:11%">Түлш (л)</th><th>Тайлбар / хийсэн ажил</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="abmin">0 мин</b></span><span>Нийт түлш: <b id="abfuel">0.00 л</b></span></div><div class="footnote">Жишээ багаж: ЭШП чигжигч, гагнуурын аппарат. АБ-4 моторын тогтмол норм: 3.3 л/цаг.</div></section>
+<section class="sheet"><div class="sheet-title">Түлшээр ажилладаг гар багаж хэрэгслийн тайлан</div><div class="sectionbar"><span>Багажны нэр, ажилласан минут, цагийн нормоор түлш автоматаар тооцно.</span><button type="button" class="btn" id="addHandButton">＋ Мөр нэмэх</button></div><div class="table-scroll"><table id="hand"><thead><tr><th style="width:12%">Он, сар, өдөр</th><th style="width:18%">Багажны нэр</th><th style="width:14%">Ажилласан мин</th><th style="width:14%">Норм (л/цаг)</th><th style="width:16%">Түлш зарцуулалт (л)</th><th>Тайлбар / зориулалт</th><th style="width:4%"></th></tr></thead><tbody></tbody></table></div><div class="summary"><span>Нийт ажилласан: <b id="hmin">0 мин</b></span><span>Нийт түлш: <b id="hfuel">0.00 л</b></span></div><div class="footnote">Багажны нормыг “Тооцооллын норм тохируулах” цэсэд нэр тус бүрээр тохируулна. Мөр бүрийн нормыг засварлаж болно.</div></section>
 <section class="report"><h3>Сарын нэгтгэл — <span id="reportMonth"></span></h3><div class="reportline"><span>Автомашин: <b id="mv">0.00 л</b></span><span>АБ-4: <b id="ma">0.00 л</b></span><span>Гар багаж: <b id="mh">0.00 л</b></span><span>Нийт: <b id="mt">0.00 л</b></span></div></section></main>
 <script>
-const KEY='railops_fuel_simple_table_v2',RATE_KEY='railops_fuel_rates_v1',AB_RATE=3.3;let data=JSON.parse(localStorage.getItem(KEY)||'{"v":[],"a":[],"h":[]"}');const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),n=x=>Number(x)||0,fmt=x=>n(x).toFixed(2);
+const KEY='railops_fuel_simple_table_v2',RATE_KEY='railops_fuel_rates_v1',AB_RATE=3.3;
+function readStoredJson(key,fallback){
+ try{
+  const raw=localStorage.getItem(key);
+  return raw?JSON.parse(raw):fallback;
+ }catch(error){
+  console.warn('Буруу cache мэдээлэл олдсон. Оноогүй утгаар дахин эхлүүллээ:',key,error);
+  try{localStorage.removeItem(key)}catch(removeError){}
+  return fallback;
+ }
+}
+let data=readStoredJson(KEY,{v:[],a:[],h:[]});
+const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),n=x=>Number(x)||0,fmt=x=>n(x).toFixed(2);
 const DEFAULT_RATES={vehicles:{zil:{summer:46.3,winter:48},purgon:{summer:19.5,winter:21.8}},tools:[]};
-let storedRates=JSON.parse(localStorage.getItem(RATE_KEY)||'{}')||{},rates={vehicles:{zil:Object.assign({},DEFAULT_RATES.vehicles.zil,storedRates.vehicles&&storedRates.vehicles.zil||{}),purgon:Object.assign({},DEFAULT_RATES.vehicles.purgon,storedRates.vehicles&&storedRates.vehicles.purgon||{})},tools:Array.isArray(storedRates.tools)?storedRates.tools.filter(t=>t&&typeof t.name==='string').map(t=>({name:t.name,rate:n(t.rate)})):[]};
+let storedRates=readStoredJson(RATE_KEY,{})||{},rates={vehicles:{zil:Object.assign({},DEFAULT_RATES.vehicles.zil,storedRates.vehicles&&storedRates.vehicles.zil||{}),purgon:Object.assign({},DEFAULT_RATES.vehicles.purgon,storedRates.vehicles&&storedRates.vehicles.purgon||{})},tools:Array.isArray(storedRates.tools)?storedRates.tools.filter(t=>t&&typeof t.name==='string').map(t=>({name:t.name,rate:n(t.rate)})):[]};
 function row(table,values,types,calcIndex,handler){let tr=document.createElement('tr');values.forEach((v,i)=>{let td=document.createElement('td');if(i===values.length-1&&types[i]==='action'){td.className='actions';td.innerHTML='<button title="Мөр устгах">×</button>';td.firstChild.onclick=()=>{tr.remove();recalc()}}else if(types[i]==='calc'){td.className='calc';td.textContent=v}else{let isSelect=types[i]==='select'||types[i]==='vehicle'||types[i]==='tool',el=document.createElement(isSelect?'select':'input');if(isSelect){let options=[];if(types[i]==='vehicle')options=[['zil','ЗИЛ-130'],['purgon','Пургон']];else if(types[i]==='tool'){let names=[];rates.tools.forEach(tool=>{let name=tool.name.trim();if(name&&!names.includes(name))names.push(name)});let current=String(v||'').trim();if(current&&!names.includes(current))names.push(current);if(!current)names.unshift('');options=names.map(name=>[name,name||'Багаж сонгох'])}else options=[['summer','Зун'],['winter','Өвөл']];options.forEach(([value,label])=>{let o=document.createElement('option');o.value=value;o.textContent=label;el.append(o)})}else{el.type=types[i]||'text'}el.value=v??'';el.addEventListener(isSelect?'change':'input',event=>{handler(tr,event);recalc()});td.append(el)}tr.append(td)});$(table).querySelector('tbody').append(tr);handler(tr);recalc();return tr}
 const vehicleRate=(vehicle,season)=>n(rates.vehicles[vehicle==='purgon'?'purgon':'zil'][season==='winter'?'winter':'summer']);
 const toolRate=name=>{let tool=rates.tools.find(t=>t.name.trim().toLowerCase()===(name||'').trim().toLowerCase());return tool?n(tool.rate):null};
@@ -53,7 +65,7 @@ function syncVehicleRows(){
  let order=new Map(rows.map(tr=>[tr,Number(tr.dataset.rowOrder)]));
  rows.sort((a,b)=>{let av=a.children[1].querySelector('select')?.value,bv=b.children[1].querySelector('select')?.value;return(av==='purgon'?1:0)-(bv==='purgon'?1:0)||order.get(a)-order.get(b)});
  let current=[...body.querySelectorAll('tr')];
- if(rows.some((tr,i)=>tr!==current[i])){let active=document.activeElement,activeRow=active.closest('tr');rows.forEach(tr=>body.append(tr));if(activeRow&&body.contains(activeRow))active.focus()}
+ if(rows.some((tr,i)=>tr!==current[i])){let active=document.activeElement,activeRow=active&&typeof active.closest==='function'?active.closest('tr'):null;rows.forEach(tr=>body.append(tr));if(active&&activeRow&&body.contains(activeRow)&&typeof active.focus==='function')active.focus()}
  let previous={};
  rows.forEach(tr=>{let c=tr.children,vehicle=c[1].querySelector('select')?.value||'zil',start=c[2].querySelector('input'),end=c[3].querySelector('input'),hasPrevious=Object.prototype.hasOwnProperty.call(previous,vehicle);if(hasPrevious&&previous[vehicle]){start.value=previous[vehicle];start.readOnly=true;start.dataset.autofilled='true';start.title='Өмнөх бүртгэлийн эцсийн заалтаар автоматаар бөглөгдсөн'}else{if(start.dataset.autofilled==='true')start.value='';start.readOnly=false;delete start.dataset.autofilled;start.title=''}previous[vehicle]=end.value})
 }
@@ -65,10 +77,12 @@ function collect(id){return [...$(id).querySelectorAll('tbody tr')].map(tr=>[...
 function read(){data.v=collect('vehicles').map(r=>({date:r[0],vehicle:r[1],start:n(r[2]),end:n(r[3]),season:r[4],km:Math.max(0,n(r[3])-n(r[2])),norm:n(r[6]),normal:Math.max(0,n(r[3])-n(r[2]))*n(r[6])/100,actual:n(r[8]),note:r[9]}));data.a=collect('ab').map(r=>({date:r[0],start:r[1],end:r[2],minutes:timeMin(r[1],r[2]),tool:r[4],rate:n(r[5]),fuel:timeMin(r[1],r[2])/60*n(r[5]),note:r[7]}));data.h=collect('hand').map(r=>({date:r[0],tool:r[1],minutes:n(r[2]),rate:n(r[3]),fuel:n(r[2])/60*n(r[3]),note:r[5]}))}
 function recalc(){syncVehicleRows();read();let km=data.v.reduce((s,x)=>s+x.km,0),norm=data.v.reduce((s,x)=>s+x.normal,0),act=data.v.reduce((s,x)=>s+x.actual,0);$('vkm').textContent=fmt(km)+' км';$('vnorm').textContent=fmt(norm)+' л';$('vactual').textContent=fmt(act)+' л';$('vdiff').textContent=(act-norm>=0?'+':'')+fmt(act-norm)+' л';$('abmin').textContent=data.a.reduce((s,x)=>s+x.minutes,0)+' мин';$('abfuel').textContent=fmt(data.a.reduce((s,x)=>s+x.fuel,0))+' л';$('hmin').textContent=data.h.reduce((s,x)=>s+x.minutes,0)+' мин';$('hfuel').textContent=fmt(data.h.reduce((s,x)=>s+x.fuel,0))+' л';monthly()}
 function monthly(){let m=today().slice(0,7),sum=(arr,key)=>arr.filter(x=>x.date?.startsWith(m)).reduce((s,x)=>s+n(x[key]),0),v=sum(data.v,'actual'),a=sum(data.a,'fuel'),h=sum(data.h,'fuel');$('reportMonth').textContent=m;$('mv').textContent=fmt(v)+' л';$('ma').textContent=fmt(a)+' л';$('mh').textContent=fmt(h)+' л';$('mt').textContent=fmt(v+a+h)+' л'}
-let benzinSupabase=null,benzinSaveTimer=null;
+let benzinSupabase=null,benzinSaveTimer=null,benzinReady=false;
 
 function getBenzinSectionKey(){
-  return sessionStorage.getItem('ubtz:active-section-key') || '__public__';
+  return sessionStorage.getItem('ubtz:active-section-key') ||
+    new URLSearchParams(window.location.search).get('section_key') ||
+    '__public__';
 }
 
 function initBenzinSupabase(){
@@ -101,6 +115,7 @@ async function loadBenzinCloud(){
 }
 
 function scheduleBenzinCloudSave(){
+  if(!benzinReady)return;
   read();
   clearTimeout(benzinSaveTimer);
   benzinSaveTimer=setTimeout(()=>saveBenzinCloud(),700);
@@ -136,12 +151,18 @@ recalc=function(){
 };
 
 async function bootstrapBenzin(){
+  $('addVehicleButton')?.addEventListener('click',()=>addVehicle());
+  $('addABButton')?.addEventListener('click',()=>addAB());
+  $('addHandButton')?.addEventListener('click',()=>addHand());
+  $('addToolRateButton')?.addEventListener('click',()=>addToolRate());
   initRateSettings();
   if(data.v.length){data.v.forEach(x=>addVehicle(x))}else addVehicle();
   if(data.a.length){data.a.forEach(x=>addAB(x))}else addAB();
   if(data.h.length){data.h.forEach(x=>addHand(x))}else addHand();
+  benzinReady=true;
   recalc();
 
+  benzinReady=false;
   const cloudLoaded=await loadBenzinCloud();
   if(cloudLoaded){
     ['vehicles','ab','hand'].forEach(id=>{
@@ -151,8 +172,9 @@ async function bootstrapBenzin(){
     if(data.v.length){data.v.forEach(x=>addVehicle(x))}else addVehicle();
     if(data.a.length){data.a.forEach(x=>addAB(x))}else addAB();
     if(data.h.length){data.h.forEach(x=>addHand(x))}else addHand();
-    recalc();
   }
+  benzinReady=true;
+  recalc();
 }
 
 window.addEventListener('pagehide', function(){

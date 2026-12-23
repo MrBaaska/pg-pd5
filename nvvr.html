@@ -2186,7 +2186,12 @@
       previousPageKey = pageKey;
     }
     syncFramePresentation(pageKey);
-    frame.src = pageKey === VIDEO_PAGE_KEY ? VIDEO_PAGE_SRC : resolvePageSrc(pageKey, titleText);
+    let frameSrc = pageKey === VIDEO_PAGE_KEY ? VIDEO_PAGE_SRC : resolvePageSrc(pageKey, titleText);
+    if (pageKey !== VIDEO_PAGE_KEY && activeSectionKey) {
+      const separator = frameSrc.includes('?') ? '&' : '?';
+      frameSrc += separator + 'section_key=' + encodeURIComponent(activeSectionKey);
+    }
+    frame.src = frameSrc;
     writeLastPage(pageKey);
     if (frameTitle) {
       frameTitle.textContent = titleText.toUpperCase();

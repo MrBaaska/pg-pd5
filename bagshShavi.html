@@ -93,7 +93,9 @@ let db={mentors:[],students:[]},canSave=true;
 let bagshSupabase=null,bagshSaveTimer=null;
 
 function getBagshSectionKey(){
- return sessionStorage.getItem('ubtz:active-section-key')||'__public__';
+ return sessionStorage.getItem('ubtz:active-section-key')||
+  new URLSearchParams(window.location.search).get('section_key')||
+  '__public__';
 }
 
 function initBagshSupabase(){
@@ -147,7 +149,7 @@ function load(){
   let raw=localStorage.getItem(KEY);
   if(raw===null)return;
   const d=JSON.parse(raw);if(!valid(d))throw 0;db=clean(d);
- }catch(e){canSave=false;warn('Хадгалсан өгөгдлийг уншиж чадсангүй. Хуучин өгөгдлийг дарж бичихгүйн тулд хадгалалтыг зогсоолоо.')}
+ }catch(e){canSave=true;db={mentors:[],students:[]};try{localStorage.removeItem(KEY)}catch(removeError){}warn('Хадгалсан өгөгдөл буруу форматтай байсан тул шинэ хоосон мэдээллээр эхлүүллээ.')}
 }
 function save(){
  if(canSave)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false}
