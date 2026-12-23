@@ -330,6 +330,12 @@
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
         }
 
+        function getActiveSectionKey() {
+            return sessionStorage.getItem('ubtz:active-section-key') ||
+                new URLSearchParams(window.location.search).get('section_key') ||
+                '__public__';
+        }
+
         function getSectionTitle() {
             const key = sessionStorage.getItem('ubtz:active-section-key') || '';
             const match = key.match(/^road-(\d+)$/);
@@ -440,7 +446,16 @@
                 date.setDate(date.getDate() - (6 - index));
                 return date;
             });
-            const fuelState = data && data.data ? data.data : data;
+            let fuelState = data;
+            for (let depth = 0; depth < 3; depth++) {
+                if (fuelState && fuelState.state) {
+                    fuelState = fuelState.state;
+                } else if (fuelState && fuelState.data) {
+                    fuelState = fuelState.data;
+                } else {
+                    break;
+                }
+            }
             const records = fuelState && typeof fuelState === 'object'
                 ? {
                     v: Array.isArray(fuelState.v) ? fuelState.v : [],
@@ -451,7 +466,11 @@
             const points = dates.map(date => {
                 const key = localDateKey(date);
                 const vehicle = records.v.reduce((sum, row) =>
-                    String(row.date || '').startsWith(key) ? sum + (Number(row.actual) || 0) : sum, 0);
+                    String(row.date || '').startsWith(key)
+                        ? sum + (Number.isFinite(Number(row.actual))
+                            ? Number(row.actual)
+                            : (Number(row.normal) || 0))
+                        : sum, 0);
                 const motor = records.a.reduce((sum, row) =>
                     String(row.date || '').startsWith(key) ? sum + (Number(row.fuel) || 0) : sum, 0);
                 const tools = records.h.reduce((sum, row) =>
@@ -558,7 +577,7 @@
 
             const config = window.SUPABASE_CONFIG;
             if (!window.supabase || !config || !config.url || !config.anonKey) return;
-            const sectionKey = sessionStorage.getItem('ubtz:active-section-key') || '__public__';
+            const sectionKey = getActiveSectionKey();
             try {
                 const client = window.supabase.createClient(config.url, config.anonKey);
                 const { data: entry, error } = await client
@@ -753,6 +772,15 @@
         document.getElementById('section-title').textContent = getSectionTitle();
         renderAttendance(attendanceData, today);
         loadFuelUsageData(today);
+        window.addEventListener('storage', function(event) {
+            if (event.key === FUEL_KEY || event.key === 'railops_fuel_rates_v1') {
+                loadFuelUsageData(today);
+            }
+        });
+        window.setInterval(function() {
+            const currentKey = localDateKey(new Date());
+            loadFuelUsageData(currentKey);
+        }, 15000);
 
         const savedLocation = readStoredJson(WEATHER_LOCATION_KEY, DEFAULT_WEATHER_LOCATION);
         let weatherLocation = savedLocation &&
