@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Багш шавийн бүртгэл | railOps Pro</title>
+<script src="section-storage.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <style>
@@ -79,7 +80,7 @@ dialog{width:min(620px,94vw);border:1px solid var(--line);border-radius:10px;bac
 </form></dialog>
 
 <script>
-const ACTIVE_SECTION_STORAGE_KEY='ubtz:active-section-key',ACTIVE_SECTION_SUFFIX=(sessionStorage.getItem(ACTIVE_SECTION_STORAGE_KEY)||'__public__'),KEY='railops_single_mentor_student_v2__'+encodeURIComponent(ACTIVE_SECTION_SUFFIX),ACTIVE='Суралцаж байгаа';
+const KEY='railops_single_mentor_student_v2',ACTIVE='Суралцаж байгаа';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now()*1000+Math.floor(Math.random()*1000);
@@ -230,8 +231,9 @@ addEventListener('pagehide',function(){
 });
 
 async function bootstrapBagsh(){
+ load();
+ render();
  const cloudLoaded=await loadBagshCloud();
- if(!cloudLoaded)load();
  render();
 }
 bootstrapBagsh();

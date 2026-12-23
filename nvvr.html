@@ -1138,6 +1138,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
+  if (window.location.pathname !== '/' || window.location.search) {
+    window.history.replaceState(null, '', '/' + window.location.search + window.location.hash);
+  }
   let pageMap = {};
   const UI_STORAGE_KEYS = {
     lastPage: 'ubtz:index:last-page',
