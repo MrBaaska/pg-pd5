@@ -1,1 +1,3259 @@
+<!DOCTYPE html>
+<html lang="mn" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сарын ажлын төлөвлөгөө /ПЧ-2/</title>
 
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        railway: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans antialiased text-slate-800 bg-slate-100">
+
+    <!-- TOP HEADER / NAV -->
+    <header class="bg-slate-900 text-white shadow-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-sky-600 p-2 rounded-lg text-white">
+                        <i data-lucide="train" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-none tracking-tight">Замын 2-р анги</h1>
+                        <p class="text-xs text-sky-400 font-medium">ТӨЛӨВЛӨЛТ-ХЯНАЛТ-ДҮГНЭЛТ</p>
+                    </div>
+                </div>
+
+                <!-- Simulation & User Status -->
+                <div class="flex items-center space-x-4">
+                    <!-- Date Simulator (For testing 1-5 open vs 6+ lock rules) -->
+                    <div class="hidden md:flex items-center bg-slate-800 border border-slate-700 rounded-lg px-3 py-1 text-xs space-x-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i>
+                        <span class="text-slate-300">Өнөөдөр:</span>
+                        <input type="date" id="simulatedDateInput" onchange="changeSimulatedDate(this.value)" class="bg-slate-900 border border-slate-600 text-amber-300 text-xs rounded px-2 py-0.5 focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <!-- User Info & Logout -->
+                    <div id="userInfoContainer" class="flex items-center space-x-3 border-l border-slate-700 pl-4">
+                        <div class="text-right hidden sm:block">
+                            <div id="currentUserName" class="text-sm font-semibold text-slate-100">-</div>
+                            <div id="currentUserRole" class="text-xs text-sky-400">-</div>
+                        </div>
+                        <button onclick="logout()" title="Системээс гарах" class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 p-6 text-center border-b border-slate-800">
+                <div class="inline-flex p-3 bg-sky-600 text-white rounded-2xl mb-3 shadow-lg shadow-sky-600/30">
+                    <i data-lucide="shield-check" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">Системд нэвтрэх</h2>
+                <p class="text-xs text-slate-400 mt-1">Сарын ажлын төлөвлөгөө, гүйцэтгэл, хяналт, үнэлгээ</p>
+            </div>
+            
+            <form onsubmit="handleLogin(event)" class="p-6 space-x-0 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Нэвтрэх төрөл</label>
+                    <select id="loginRole" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg p-3 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <option value="section">Замын хэсэг</option>
+                        <option value="engineer">Инженер</option>
+                        <option value="manager">Удирдлага</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Хэсэг / Албан тушаал</label>
+                    <select id="loginUserSelect" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg p-3 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Нууц код</label>
+                    <input type="password" id="loginCode" required placeholder="Нэвтрэх нууц код оруулах" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg p-3 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">Нэвтрэх кодоо оруулна уу.</p>
+                </div>
+
+                <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg shadow-sky-600/30 transition flex items-center justify-center space-x-2">
+                    <i data-lucide="log-in" class="w-5 h-5"></i>
+                    <span>Системд нэвтрэх</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================== -->
+        <!-- 1. ЗАМЫН ХЭСГИЙН ПОРТАЛ (SECTION PORTAL)    -->
+        <!-- ========================================== -->
+        <section id="sectionPortal" class="space-y-6 hidden">
+            <!-- Top Controls Header -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="sectionTitleBadge" class="bg-sky-100 text-sky-800 text-xs font-bold px-2.5 py-1 rounded-full">1-р хэсэг</span>
+                        <h2 class="text-xl font-bold text-slate-800">Сарын ажлын төлөвлөгөө / Гүйцэтгэл</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Түр хугацаанд бүх өдрийн төлөвлөгөө, гүйцэтгэл, дараагийн ажлын бэлтгэлийг оруулж хадгалах боломжтой.</p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <input type="month" id="sectionMonthPicker" onchange="changeSectionMonth(this.value)" class="bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    
+                    <div id="planLockBadge" class="flex items-center space-x-1 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <i data-lucide="lock-open" class="w-4 h-4"></i>
+                        <span>Түр хугацаанд бүх өдөр нээлттэй</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portal Tabs -->
+            <div class="border-b border-slate-200 flex space-x-8">
+                <button id="tabBtnCalendar" onclick="switchSectionTab('calendar')" class="py-3 px-1 border-b-2 border-sky-600 font-semibold text-sm text-sky-600 flex items-center space-x-2">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Сарын ажлын төлөвлөгөө</span>
+                </button>
+                <button id="tabBtnDashboard" onclick="switchSectionTab('dashboard')" class="py-3 px-1 border-b-2 border-transparent font-medium text-sm text-slate-500 hover:text-slate-700 flex items-center space-x-2">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                    <span>Ажлын гүйцэтгэл</span>
+                </button>
+                <button id="tabBtnReviews" onclick="switchSectionTab('reviews')" class="py-3 px-1 border-b-2 border-transparent font-medium text-sm text-slate-500 hover:text-slate-700 flex items-center space-x-2">
+                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                    <span>Удирдах албан тушаалтанаас ирүүлсэн тэмдэглэл</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: CALENDAR VIEW -->
+            <div id="sectionTabCalendar" class="space-y-4">
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Нийт төлөвлөгдсөн ажил</div>
+                        <div id="secTotalTasks" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Нийт төлөвлөсөн хүн / өдөр</div>
+                        <div id="secTotalManpower" class="text-2xl font-bold text-sky-600 mt-1">0 хүн</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Гүйцэтгэлийн биелэлт</div>
+                        <div id="secExecutionRate" class="text-2xl font-bold text-emerald-600 mt-1">0%</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Бригадын бүрэлдэхүүн</div>
+                        <div id="secActiveBrigades" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- Calendar Grid Container -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                    <div class="grid grid-cols-7 gap-1 text-center font-semibold text-xs text-slate-500 uppercase py-2 border-b border-slate-200">
+                        <div>Дав</div><div>Мяг</div><div>Лха</div><div>Пүр</div><div>Баа</div><div class="text-amber-600">Бям</div><div class="text-red-600">Ням</div>
+                    </div>
+                    <!-- Calendar Days Grid -->
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-1 mt-2">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SECTION DASHBOARD -->
+            <div id="sectionTabDashboard" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-slate-800 text-sm mb-4">Гүйцэтгэлийн биелэлтийн харьцаа</h3>
+                        <div class="h-64 flex items-center justify-center">
+                            <canvas id="sectionExecutionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-slate-800 text-sm mb-4">Ажил зохион байгуулалт</h3>
+                        <div class="h-64 flex items-center justify-center">
+                            <canvas id="sectionBrigadeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div id="sectionActualWorkSummary"></div>
+            </div>
+
+            <!-- TAB 3: REVIEWS & FEEDBACK -->
+            <div id="sectionTabReviews" class="hidden space-y-4">
+                <div id="sectionReviewsList" class="space-y-4">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- 2. ИНЖЕНЕРҮҮДИЙН ПОРТАЛ (ENGINEER PORTAL)  -->
+        <!-- ========================================== -->
+        <section id="engineerPortal" class="space-y-6 hidden">
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="engineerTitleBadge" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-full">ПЧИС - Ц. Шинэгэрэл</span>
+                        <h2 class="text-xl font-bold text-slate-800">Хяналт үнэлгээний хэсэг</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Замын хэсгүүдийн ирүүлсэн сарын төлөвлөгөө болон өдөр тутмын гүйцэтгэлд 6 үзүүлэлтээр үнэлгээ өгч сэтгэгдэл бичнэ.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="engineerViewMode" class="text-xs font-semibold text-slate-600">Харах хугацаа</label>
+                    <select id="engineerViewMode" onchange="setEngineerViewMode()" class="bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="day">Өдрөөр</option>
+                        <option value="month">Сараар</option>
+                    </select>
+                    <input type="date" id="engineerFilterDate" aria-label="Өдөр сонгох" onchange="loadEngineerData()" class="bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="month" id="engineerFilterMonth" aria-label="Сар сонгох" onchange="loadEngineerData()" class="hidden bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- 25 Sections Overview List -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 font-bold text-slate-800 flex items-center justify-between">
+                    <span>Хэсгүүдийн нэгдсэн жагсаалт ба Төлөв</span>
+                    <span class="text-xs text-slate-500 font-normal">Нийт 25 хэсэг</span>
+                </div>
+                <div id="engineerPreparationOverview" class="hidden border-b border-slate-200 p-4"></div>
+                <div class="divide-y divide-slate-200" id="engineerSectionList">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- 3. УДИРДЛАГУУДЫН ПОРТАЛ (MANAGER PORTAL)   -->
+        <!-- ========================================== -->
+        <section id="managerPortal" class="space-y-6 hidden">
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="managerTitleBadge" class="bg-purple-100 text-purple-800 text-xs font-bold px-2.5 py-1 rounded-full">Удирдлага</span>
+                        <h2 class="text-xl font-bold text-slate-800">Дүгнэлт баталгаажуулалтын хэсэг</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Хэсгүүдийн сарын ажлын төлөвлөгөөний гүйцэтгэл, инженерийн дүгнэлтийг хянаж, танилцсан тэмдэглэл болон сэтгэгдэл үлдээнэ.</p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <input type="month" id="managerFilterMonth" onchange="loadManagerDashboard()" class="bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Top Level Analytics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Нийт төлөвлөгдсөн ажил</div>
+                    <div id="mgrTotalTasks" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Дундаж биелэлт</div>
+                    <div id="mgrAvgExecution" class="text-2xl font-bold text-emerald-600 mt-1">0%</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Нийт ажилласан хүн-өдөр</div>
+                    <div id="mgrTotalManpower" class="text-2xl font-bold text-sky-600 mt-1">0</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">Танилцсан хэсэг</div>
+                    <div id="mgrApprovedSections" class="text-2xl font-bold text-purple-600 mt-1">0 / 25</div>
+                </div>
+            </div>
+
+            <!-- Manager Charts -->
+            <div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-sm mb-4">Замын хэсгүүдийн ажлын гүйцэтгэл (%)</h3>
+                    <div class="h-72">
+                        <canvas id="mgrSectionPerformanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <section class="space-y-4">
+                <div class="flex items-start gap-3">
+                    <span class="rounded-lg bg-sky-100 p-2 text-sky-700"><i data-lucide="chart-no-axes-combined" class="h-5 w-5"></i></span>
+                    <div>
+                        <h3 class="font-bold text-slate-800">Төлөвлөгөө ба гүйцэтгэлийн нэгдсэн үзүүлэлт</h3>
+                        <p class="mt-1 text-xs text-slate-500">Сонгосон сарын нийт ажлын төлөв, хэсэг тус бүрийн биелэлт болон төлөвлөгөөний дагуух байдлыг харуулна.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                    <div class="grid grid-cols-2 gap-3 lg:col-span-2">
+                        <article class="rounded-xl border border-slate-200 border-l-4 border-l-sky-500 bg-white p-4 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Төлөвлөсөн нийт ажил</p>
+                            <p id="mgrOverviewTotal" class="mt-1 text-2xl font-bold text-slate-800">0</p>
+                        </article>
+                        <article class="rounded-xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-4 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Биелсэн</p>
+                            <p id="mgrOverviewCompleted" class="mt-1 text-2xl font-bold text-emerald-700">0 <span class="text-sm font-semibold">· 0%</span></p>
+                        </article>
+                        <article class="rounded-xl border border-slate-200 border-l-4 border-l-amber-400 bg-white p-4 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Хэсэгчлэн биелсэн</p>
+                            <p id="mgrOverviewPartial" class="mt-1 text-2xl font-bold text-amber-700">0 <span class="text-sm font-semibold">· 0%</span></p>
+                        </article>
+                        <article class="rounded-xl border border-slate-200 border-l-4 border-l-rose-400 bg-white p-4 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Биелээгүй / бүртгээгүй</p>
+                            <p id="mgrOverviewUncompleted" class="mt-1 text-2xl font-bold text-rose-700">0 <span class="text-sm font-semibold">· 0%</span></p>
+                        </article>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <h4 class="text-sm font-bold text-slate-800">Нийт гүйцэтгэлийн бүтэц</h4>
+                        <div class="relative mx-auto mt-2 h-48 max-w-xs">
+                            <canvas id="mgrExecutionStatusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-200 px-4 py-4 sm:px-5">
+                        <h4 class="text-sm font-bold text-slate-800">Хэсэг тус бүрийн ажил ба төлөвлөгөөний мөрдөлт</h4>
+                        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>Биелсэн</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-amber-400"></span>Хэсэгчлэн</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-rose-400"></span>Биелээгүй</span>
+                        </div>
+                    </div>
+                    <div class="max-h-[34rem] overflow-auto custom-scrollbar">
+                        <table class="w-full min-w-[900px] text-left text-xs text-slate-600">
+                            <thead class="sticky top-0 z-10 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-3">Хэсэг</th>
+                                    <th class="px-4 py-3 text-center">Төлөвлөсөн</th>
+                                    <th class="px-4 py-3 text-center text-emerald-700">Биелсэн</th>
+                                    <th class="px-4 py-3 text-center text-amber-700">Хэсэгчлэн</th>
+                                    <th class="px-4 py-3 text-center text-rose-700">Биелээгүй</th>
+                                    <th class="px-4 py-3">Гүйцэтгэлийн бүтэц</th>
+                                    <th class="px-4 py-3 text-center text-sky-700">Төлөвлөгөөний дагуу</th>
+                                    <th class="px-4 py-3 text-center text-orange-700">Төлөвлөгөөний бус</th>
+                                    <th class="px-4 py-3 text-center">Төлөвгүй</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mgrSectionOverviewBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                    <p class="border-t border-slate-100 px-4 py-3 text-[11px] leading-5 text-slate-500">
+                        Гүйцэтгэлийн хувь нь нийт төлөвлөсөн ажлаас тооцогдоно. Төлөвлөгөөний дагуу / бус үзүүлэлт нь бригадын бэлтгэлийн тайлангийн дагуух тэмдэглэгээгээр тоологдоно; тайлан байхгүйг тусад нь харуулав.
+                    </p>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 sm:px-6 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="mt-0.5 rounded-lg bg-amber-100 p-2 text-amber-700">
+                            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Төлөвлөгөөний бус ажлын хураангуй</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">Сонгосон сарын төлөвлөгөөнөөс өөрөөр ажилласан хэсэг, тасаг болон тайлбар</p>
+                        </div>
+                    </div>
+                    <span id="mgrUnplannedWorkCount" class="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-200">0 бүртгэл</span>
+                </div>
+                <div id="mgrUnplannedWorkSummary" class="max-h-[36rem] overflow-y-auto custom-scrollbar bg-slate-50/50 p-3 sm:p-4 space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Manager Sections Approval Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 font-bold text-slate-800 flex justify-between items-center">
+                    <span>Хэсгүүдийн төлөвлөгөө, инженерийн дүгнэлт ба удирдлагын тэмдэглэл</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-3">Хэсэг</th>
+                                <th class="px-6 py-3">Төлөвлөгөө / Гүйцэтгэл</th>
+                                <th class="px-6 py-3">Инженерийн сэтгэгдэл</th>
+                                <th class="px-6 py-3">Удирдлагын тэмдэглэл</th>
+                                <th class="px-6 py-3 text-right">Үйлдэл</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mgrApprovalTableBody" class="divide-y divide-slate-200">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: DAY TASKS EDITOR & EXECUTION MODAL -->
+    <div id="dayModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+            <!-- Modal Header -->
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+                <div>
+                    <h3 id="modalDateTitle" class="font-bold text-lg">2026-10-24-ний ажлын төлөвлөгөө</h3>
+                    <p id="modalLockSubtitle" class="text-xs text-sky-400 mt-0.5">Төлөвлөгөө засах боломжтой</p>
+                </div>
+                <button onclick="closeDayModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
+                <!-- Task List Container -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-800 text-sm">Тухайн өдрийн бригадын ажлууд</h4>
+                        <div class="flex items-center gap-2">
+                            <button id="unlockPlanBtn" onclick="unlockPlanEditing()" class="text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                                <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                                <span>Кодоор засварлах</span>
+                            </button>
+                            <button id="addNewTaskBtn" onclick="addNewTaskRow()" class="text-xs font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Ажил нэмэх</span>
+                            </button>
+                            <button id="savePlanBtn" onclick="saveModalPlan()" class="text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                <span>Төлөвлөгөө хадгалах</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="modalTaskList" class="space-y-4">
+                        <!-- Task cards inserted by JS -->
+                    </div>
+                    <div id="actualWorkEntry" class="space-y-3 border-t border-slate-200 pt-4"></div>
+                    <div class="flex justify-end border-t border-slate-200 pt-3">
+                        <span id="planSaveStatus" class="text-xs text-slate-500 mr-auto"></span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+                        <span id="executionSaveStatus" class="text-xs text-slate-500"></span>
+                        <button id="saveExecutionBtn" onclick="saveModalExecution()" class="text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span>Гүйцэтгэл хадгалах</span>
+                        </button>
+                    </div>
+                </div>
+
+                <section id="tomorrowPreparation" class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-4">
+                    <!-- Populated dynamically with the next planned workday and preparation report -->
+                </section>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end space-x-3">
+                <button onclick="closeDayModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-semibold transition">Хаах</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ENGINEER EVALUATION MODAL -->
+    <div id="engineerModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="p-5 bg-indigo-900 text-white flex items-center justify-between border-b border-indigo-800">
+                <div>
+                    <h3 id="engModalTitle" class="font-bold text-lg">Хэсгийн гүйцэтгэлд дүгнэлт өгөх</h3>
+                    <p class="text-xs text-indigo-300 mt-0.5">Инженерийн сэтгэгдэл, шаардлага үлдээнэ</p>
+                </div>
+                <button onclick="closeEngineerModal()" class="text-indigo-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveEngineerEvaluation(event)" class="p-6 overflow-y-auto flex-1 space-y-4 custom-scrollbar">
+                <input type="hidden" id="engEvalSectionId">
+                <input type="hidden" id="engEvalDate">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Инженерийн сэтгэгдэл / Шаардлага</label>
+                    <textarea id="engComment" rows="5" placeholder="Сэтгэгдэл, шаардлагаа энд бичнэ үү..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeEngineerModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold">Цуцлах</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-md shadow-indigo-600/30">Сэтгэгдэл хадгалах</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: MANAGER APPROVAL MODAL -->
+    <div id="managerModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
+            <div class="p-5 bg-purple-900 text-white flex items-center justify-between border-b border-purple-800">
+                <div>
+                    <h3 id="mgrModalTitle" class="font-bold text-lg">Хэсэгтэй танилцсан тэмдэглэл</h3>
+                    <p class="text-xs text-purple-300 mt-0.5">Танилцсанаа тэмдэглэж, сэтгэгдэл үлдээнэ</p>
+                </div>
+                <button onclick="closeManagerModal()" class="text-purple-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveManagerApproval(event)" class="p-6 space-y-4">
+                <input type="hidden" id="mgrApprovalSectionId">
+
+                <div>
+                    <label class="flex items-center gap-3 rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm font-semibold text-slate-700">
+                        <input type="checkbox" id="mgrAcknowledged" class="h-4 w-4 accent-purple-600">
+                        <span>Танилцсан</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Удирдлагын сэтгэгдэл</label>
+                    <textarea id="mgrDirectiveComment" rows="4" placeholder="Замын хэсэг болон инженерүүдэд харагдах сэтгэгдэл..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-purple-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeManagerModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold">Цуцлах</button>
+                    <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold shadow-md shadow-purple-600/30">Хадгалах</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+        // ==========================================
+        // SYSTEM STATE & SUPABASE INITIALIZATION
+        // ==========================================
+        
+        // System Master Data Setup
+        const SECTION_NAMES = {
+            22: 'ЗОТ',
+            23: 'ПЧРМ',
+            24: 'АХО',
+            25: 'Ойн цех'
+        };
+        const SECTIONS = Array.from({ length: 25 }, (_, i) => ({
+            id: i + 1,
+            name: SECTION_NAMES[i + 1] || `${i + 1}-р хэсэг`
+        }));
+        const SECTION_GROUPS = [
+            { name: 'Замын хэсгүүд', sections: SECTIONS.filter(section => section.id <= 21) },
+            { name: 'Тусгай нэгжүүд', sections: SECTIONS.filter(section => section.id > 21) }
+        ];
+        const ENGINEERS = [
+            { id: 1, name: 'ПЧИС - Ц. Шинэгэрэл' },
+            { id: 2, name: 'ПЧИ-1 - Наранбаатар' },
+            { id: 3, name: 'ПЧбт-1 - Оюунсайхан' },
+            { id: 4, name: 'ПЧбт-2 - Амарбаяр' },
+            { id: 5, name: 'ПЧтех - Эрдэнэчимэг' },
+            { id: 6, name: 'ПЧИу-1 - Албанбаатар' },
+            { id: 7, name: 'ПЧИу-2 - Алтантүлхүүр' },
+            { id: 8, name: 'ПЧИу-3 - Г.Банзрагч' },
+            { id: 9, name: 'ПЧИу-4 - Ууганбаяр' },
+            { id: 10, name: 'Диспетчер' }
+        ];
+        const MANAGERS = [
+            { id: 1, name: 'Замын 2-р ангийн дарга Д.Алтангэрэл' },
+            { id: 2, name: 'Замын ангийн орлогч дарга О.Батхүү' },
+            { id: 3, name: 'Хэсэглэл хариуцсан орлогч дарга Д.Одгэрэл' },
+            { id: 4, name: 'Замын ангийн ерөнхий инженер Б.Ганбаяр' },
+            { id: 5, name: 'Бусад' }
+        ];
+        const TETRA_STATION_GROUPS = [
+            {
+                section: 'ПД-1',
+                location: 'Шатнага',
+                stations: [
+                    { affiliation: 'ПД', number: '4753000' },
+                    { affiliation: 'ПДБк', number: '4753004' },
+                    { affiliation: 'ПДБ1', number: '4753001' },
+                    { affiliation: 'ПДБ2', number: '4753002' },
+                    { affiliation: 'ПДБ3', number: '4753003' },
+                    { affiliation: 'Т/з', number: '4753010' },
+                    { affiliation: 'Т/з', number: '4784453' },
+                    { affiliation: 'Т/з', number: '4753011' },
+                    { affiliation: 'Жижүүр', number: '4754001' },
+                    { affiliation: 'Дохиочин', number: '4753801' }
+                ]
+            },
+            {
+                section: 'ПД-2',
+                location: 'Мандал',
+                stations: [
+                    { affiliation: 'ПЧИу1', number: '4753012' },
+                    { affiliation: 'ПД', number: '4753200' },
+                    { affiliation: 'ПДБ1', number: '4753201' },
+                    { affiliation: 'ПДБ2', number: '4753202' },
+                    { affiliation: 'ПДБ3', number: '4753203' },
+                    { affiliation: 'ПДБк', number: '4753204' },
+                    { affiliation: 'Т/з', number: '4753210' },
+                    { affiliation: 'Т/з', number: '4753211' },
+                    { affiliation: 'Т/з', number: '4753212' },
+                    { affiliation: 'Дохиочин', number: '4753205' }
+                ]
+            },
+            {
+                section: 'ПД-3',
+                location: 'Ногоон толгой',
+                stations: [
+                    { affiliation: 'ПД', number: '4753300' },
+                    { affiliation: 'ПДБк', number: '4753926' },
+                    { affiliation: 'ПДБ1', number: '4753301' },
+                    { affiliation: 'ПДБ2', number: '4753302' },
+                    { affiliation: 'Т/з', number: '4753311' },
+                    { affiliation: 'Т/з', number: '4753310' },
+                    { affiliation: 'Дохиочин', number: '4753303' }
+                ]
+            },
+            {
+                section: 'ПД-4',
+                location: 'Рашаант',
+                stations: [
+                    { affiliation: 'ПД', number: '4753400' },
+                    { affiliation: 'ПДБк', number: '4753404' },
+                    { affiliation: 'ПДБ1', number: '4753401' },
+                    { affiliation: 'ПДБ2', number: '4753402' },
+                    { affiliation: 'ПДБ3', number: '4753403' },
+                    { affiliation: 'Г/ж', number: '4753410' },
+                    { affiliation: 'Т/з', number: '4753411' },
+                    { affiliation: 'Т/з', number: '4753412' },
+                    { affiliation: 'Жижүүр', number: '4754002' },
+                    { affiliation: 'Дохиочин', number: '4753405' }
+                ]
+            },
+            {
+                section: 'ПД-5',
+                location: 'Эмээлт',
+                stations: [
+                    { affiliation: 'ПД', number: '4753600' },
+                    { affiliation: 'ПДБк', number: '4753604' },
+                    { affiliation: 'ПДБ1', number: '4753601' },
+                    { affiliation: 'ПДБ2', number: '4753602' },
+                    { affiliation: 'ПДБ3', number: '4753603' },
+                    { affiliation: 'Т/з', number: '4753610' },
+                    { affiliation: 'Т/з', number: '4753705' },
+                    { affiliation: 'Жижүүр', number: '4754003' },
+                    { affiliation: 'Жижүүр', number: '4753406' }
+                ]
+            },
+            {
+                section: 'ПД-6',
+                location: 'Толгойт',
+                stations: [
+                    { affiliation: 'ПЧИу2', number: '4753700' },
+                    { affiliation: 'ПД', number: '4753701' },
+                    { affiliation: 'ПДБк', number: '4753706' },
+                    { affiliation: 'ПДБ1', number: '4753702' },
+                    { affiliation: 'ПДБ2', number: '4753703' },
+                    { affiliation: 'ПДБ3', number: '4753704' },
+                    { affiliation: 'Т/з', number: '4753710' },
+                    { affiliation: '396 гарам', number: '4753711' },
+                    { affiliation: 'ПДБ-1', number: '4754004' },
+                    { affiliation: 'Дохиочин', number: '4753707' }
+                ]
+            },
+            {
+                section: 'ПД-7',
+                location: 'УБ-1',
+                stations: [
+                    { affiliation: 'ПД', number: '4754535' },
+                    { affiliation: 'ПДБк', number: '4753907' },
+                    { affiliation: 'ПДБ1', number: '4753901' },
+                    { affiliation: 'ПДБ2', number: '4753902' },
+                    { affiliation: 'ПДБ3', number: '4753903' },
+                    { affiliation: 'ПДБ4', number: '4753904' },
+                    { affiliation: 'Г/ж 407', number: '4753910' },
+                    { affiliation: 'Т/з', number: '4753908' },
+                    { affiliation: 'ПД', number: '4754006' },
+                    { affiliation: 'ПДБ-1', number: '4754007' },
+                    { affiliation: 'ПДБ-1', number: '4753911' }
+                ]
+            },
+            {
+                section: 'ПД-8',
+                location: 'Амгалан',
+                stations: [
+                    { affiliation: 'ПЧИу3', number: '4753800' },
+                    { affiliation: 'ПД', number: '4755000' },
+                    { affiliation: 'ПДБ1', number: '4755002' },
+                    { affiliation: 'ПДБ2', number: '4755001' },
+                    { affiliation: 'ПДБ3', number: '4755012' },
+                    { affiliation: 'Гарам', number: '4754010' },
+                    { affiliation: 'ПДБк', number: '4755010' },
+                    { affiliation: 'Т/з', number: '4755011' },
+                    { affiliation: 'ПДБ4', number: '4755003' },
+                    { affiliation: 'Том холбоx', number: '4755004' },
+                    { affiliation: 'Т/з', number: '4755005' }
+                ]
+            },
+            {
+                section: 'ПД-9',
+                location: 'Хонхор',
+                stations: [
+                    { affiliation: 'ПД', number: '4755200' },
+                    { affiliation: 'ПДБ1', number: '4755201' },
+                    { affiliation: 'ПДБ2', number: '4755202' },
+                    { affiliation: 'ПДБ3', number: '4755203' },
+                    { affiliation: 'ПДБк', number: '4755204' },
+                    { affiliation: 'Т/з', number: '4755210' },
+                    { affiliation: 'Т/з', number: '4755211' },
+                    { affiliation: 'ПД', number: '4754009' },
+                    { affiliation: 'Дохиочин', number: '4755205' }
+                ]
+            },
+            {
+                section: 'ПД-10',
+                location: 'Баян',
+                stations: [
+                    { affiliation: 'ПД', number: '4755400' },
+                    { affiliation: 'ПДБ1', number: '4755401' },
+                    { affiliation: 'ПДБ2', number: '4755402' },
+                    { affiliation: 'ПДБ3', number: '4755403' },
+                    { affiliation: 'ПДБк', number: '4755404' },
+                    { affiliation: 'Т/з', number: '4755410' },
+                    { affiliation: 'Т/з', number: '4755411' },
+                    { affiliation: '452 гарам', number: '4755412' },
+                    { affiliation: 'Сц', number: '4755405' },
+                    { affiliation: 'Дохиочин', number: '4754010' },
+                    { affiliation: 'Дохиочин', number: '4755205' }
+                ]
+            },
+            {
+                section: 'ПД-11',
+                location: 'Хоолт',
+                stations: [
+                    { affiliation: 'ПД', number: '4755600' },
+                    { affiliation: 'ПДБ1', number: '4755601' },
+                    { affiliation: 'ПДБ2', number: '4755602' },
+                    { affiliation: 'Дохиочин', number: '4755603' },
+                    { affiliation: 'ПДБк', number: '4755604' },
+                    { affiliation: 'Т/з', number: '4755610' },
+                    { affiliation: 'Т/з', number: '4755611' },
+                    { affiliation: 'ПД', number: '4754011' },
+                    { affiliation: 'ПДБк', number: '4754012' },
+                    { affiliation: 'ПДБ-3', number: '4754013' },
+                    { affiliation: 'Дохиочин', number: '4755605' }
+                ]
+            },
+            {
+                section: 'ПД-12',
+                location: 'Хайрхан',
+                stations: [
+                    { affiliation: 'ПД', number: '4755900' },
+                    { affiliation: 'ПДБ1', number: '4755901' },
+                    { affiliation: 'ПДБ2', number: '4755902' },
+                    { affiliation: 'ПДБ3', number: '4755903' },
+                    { affiliation: 'ПДБк', number: '4755904' },
+                    { affiliation: 'Т/з', number: '4755910' },
+                    { affiliation: 'Т/з', number: '4755911' },
+                    { affiliation: 'Чуулут', number: '4754014' },
+                    { affiliation: 'Дохиочин', number: '4755606' }
+                ]
+            },
+            {
+                section: 'ПД-13',
+                location: 'Мааньт',
+                stations: [
+                    { affiliation: 'ПД', number: '4756100' },
+                    { affiliation: 'ПДБ1', number: '4756101' },
+                    { affiliation: 'ПДБ2', number: '4756102' },
+                    { affiliation: 'ПДБк', number: '4756103' },
+                    { affiliation: 'Т/з', number: '4756110' },
+                    { affiliation: 'Т/з', number: '4756111' },
+                    { affiliation: 'Дохиочин', number: '4755905' }
+                ]
+            },
+            {
+                section: 'ПД-14',
+                location: 'Агуйт',
+                stations: [
+                    { affiliation: 'ПД', number: '4756200' },
+                    { affiliation: 'ПДБ1', number: '4756201' },
+                    { affiliation: 'ПДБ2', number: '4756202' },
+                    { affiliation: 'ПДБк', number: '4756203' },
+                    { affiliation: 'Т/з', number: '4756210' },
+                    { affiliation: 'Т/з', number: '4756211' },
+                    { affiliation: 'Дохиочин', number: '4753919' },
+                    { affiliation: 'Дохиочин-2', number: '4754013' },
+                    { affiliation: 'ПДБ2', number: '4756204' }
+                ]
+            },
+            {
+                section: 'ПД-15',
+                location: 'Салбар',
+                stations: [
+                    { affiliation: 'ПД', number: '4754016' }
+                ]
+            },
+            {
+                section: 'ПД-16',
+                location: 'Дов',
+                stations: [
+                    { affiliation: 'Г/ж', number: '4753802' },
+                    { affiliation: 'ПД', number: '4753804' }
+                ]
+            },
+            {
+                section: 'ПД-17',
+                location: 'Багахангай',
+                stations: [
+                    { affiliation: 'ПЧИу4', number: '4756010' },
+                    { affiliation: 'ПД', number: '4756000' },
+                    { affiliation: 'ПДБ1', number: '4756001' },
+                    { affiliation: 'ПДБ2', number: '4756002' },
+                    { affiliation: 'ПДБк', number: '4756003' },
+                    { affiliation: 'Т/з', number: '4756011' },
+                    { affiliation: 'Дохиочин', number: '4756004' }
+                ]
+            },
+            {
+                section: 'ПД-21',
+                location: 'УБ-2',
+                stations: [
+                    { affiliation: 'ПД', number: '4754548' },
+                    { affiliation: 'ПДБ1', number: '4753905' },
+                    { affiliation: 'ПДБ2', number: '4753906' },
+                    { affiliation: 'ТЭЦ4', number: '4753909' },
+                    { affiliation: 'Дохиочин', number: '4753806' }
+                ]
+            }
+        ];
+        const PROTECTION_MEASURES = ['СЦБ', 'Дохио тэмдэгт', 'Анхаарамж', 'Дохиочин', 'Шаардлагагүй'];
+        const ACTUAL_WORK_TYPES = [
+            'Цариг тохируулах /үзүүр/',
+            'ЭШП-р чигжих /дэр/',
+            'Гар чигжилт /дэр/',
+            'Дахин хадалт /үзүүр/',
+            'Модон ивээс тавих авах /үзүүр/',
+            'Сум цэвэрлэгээ /ком/',
+            'Зам төмрийн шамралт авах /ширхэг/',
+            'Подрельс гаргах /пог.м/',
+            'Уулзварын боолт чангалах /үзүүр/',
+            'Уулзварын зай хөөх /метр/',
+            'Тор засах /метр/'
+        ];
+
+        // Simulated Date State (Defaults to current system date)
+        const initialLocalDate = new Date();
+        let simulatedDate = `${initialLocalDate.getFullYear()}-${String(initialLocalDate.getMonth() + 1).padStart(2, '0')}-${String(initialLocalDate.getDate()).padStart(2, '0')}`;
+
+        // Active Session User
+        let currentUser = null;
+        const PLAN_EDIT_CODE = 'pch2';
+        let planEditUnlocked = false;
+
+        // Add the Supabase project URL and anon/publishable key below.
+        const SUPABASE_URL = 'https://uqdoylixskydwzzngxea.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_WUgTsE7gtUHpJruYoeAtmA_kL8-SKNT';
+        const SUPABASE_STATE_TABLE = 'railway_app_state';
+        const databaseStorageKey = 'railway_master_db';
+
+        // Reactive application database, loaded from Supabase.
+        let db = {
+            plans: {},      // key: `${sectionId}_${date}` => array of tasks
+            preparations: {}, // key: `${sectionId}_${date}` => next-day preparation report
+            engineerEvals: {}, // key: `${sectionId}_${date}` => evaluation object
+            managerApprovals: {}, // key: `${sectionId}_${monthStr}` => approval object
+            actualWorkReports: {} // key: `${sectionId}_${date}` => completed work entries
+        };
+        let lastSyncedDatabaseState = {
+            plans: {},
+            preparations: {},
+            engineerEvals: {},
+            managerApprovals: {},
+            actualWorkReports: {}
+        };
+        let databaseSaveQueue = Promise.resolve();
+        let databaseReady = false;
+
+        // Initialize Icons
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                await loadDatabase();
+                databaseReady = true;
+            } catch (error) {
+                console.error("Failed to load or initialize the database", error);
+                alert(getDatabaseSaveErrorMessage(error));
+            }
+            initDateSimulator();
+            setupLoginUserDropdown();
+            lucide.createIcons();
+        });
+
+        function validateSupabaseConfiguration() {
+            if (
+                !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SUPABASE_URL) ||
+                !SUPABASE_ANON_KEY ||
+                SUPABASE_ANON_KEY === 'YOUR_SUPABASE_ANON_KEY'
+            ) {
+                throw new Error('index.html доторх SUPABASE_URL болон SUPABASE_ANON_KEY утгыг Supabase төслийн мэдээллээр солино уу.');
+            }
+        }
+
+        async function supabaseRequest(path, options = {}) {
+            validateSupabaseConfiguration();
+            const response = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/${path}`, {
+                ...options,
+                headers: {
+                    apikey: SUPABASE_ANON_KEY,
+                    ...(SUPABASE_ANON_KEY.startsWith('sb_publishable_')
+                        ? {}
+                        : { Authorization: `Bearer ${SUPABASE_ANON_KEY}` }),
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            });
+            const responseText = await response.text();
+            let responseBody = null;
+            if (responseText) {
+                try {
+                    responseBody = JSON.parse(responseText);
+                } catch {
+                    responseBody = responseText;
+                }
+            }
+            if (!response.ok) {
+                const detail = responseBody?.message || responseBody?.hint || responseText || response.statusText;
+                throw new Error(`Supabase (${response.status}): ${detail}`);
+            }
+            return responseBody;
+        }
+
+        function openDatabaseStorage() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('IndexedDB is unavailable in this browser context.'));
+                    return;
+                }
+
+                let request;
+                try {
+                    request = indexedDB.open('railway_app_storage', 1);
+                } catch (error) {
+                    reject(error);
+                    return;
+                }
+                request.onupgradeneeded = () => {
+                    if (!request.result.objectStoreNames.contains('appData')) {
+                        request.result.createObjectStore('appData');
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('Could not open IndexedDB.'));
+                request.onblocked = () => reject(new Error('IndexedDB is blocked by another open tab.'));
+            });
+        }
+
+        async function readDatabaseFromIndexedDB() {
+            const storage = await openDatabaseStorage();
+            return new Promise((resolve, reject) => {
+                const transaction = storage.transaction('appData', 'readonly');
+                const request = transaction.objectStore('appData').get(databaseStorageKey);
+                request.onsuccess = () => resolve(request.result || null);
+                request.onerror = () => reject(request.error || new Error('Could not read the saved database.'));
+                transaction.onabort = () => reject(transaction.error || new Error('Could not read the saved database.'));
+                transaction.oncomplete = () => storage.close();
+            });
+        }
+
+        function applyDatabaseState(state) {
+            if (!state || typeof state !== 'object' || Array.isArray(state)) {
+                throw new Error('Supabase-д хадгалсан өгөгдлийн бүтэц буруу байна.');
+            }
+            for (const key of ['plans', 'preparations', 'engineerEvals', 'managerApprovals', 'actualWorkReports']) {
+                if (state[key] !== undefined && (!state[key] || typeof state[key] !== 'object' || Array.isArray(state[key]))) {
+                    throw new Error(`Өгөгдлийн ${key} хэсгийн бүтэц буруу байна.`);
+                }
+            }
+            db = {
+                plans: state.plans || {},
+                preparations: state.preparations || {},
+                engineerEvals: state.engineerEvals || {},
+                managerApprovals: state.managerApprovals || {},
+                actualWorkReports: state.actualWorkReports || {}
+            };
+        }
+
+        async function readLegacyLocalDatabase() {
+            let saved = null;
+            try {
+                saved = await readDatabaseFromIndexedDB();
+            } catch (indexedDbError) {
+                console.warn('Could not read the previous IndexedDB database.', indexedDbError);
+            }
+            if (!saved) {
+                try {
+                    saved = localStorage.getItem(databaseStorageKey);
+                } catch (localStorageError) {
+                    console.warn('Could not read the previous localStorage database.', localStorageError);
+                }
+            }
+            if (!saved) return false;
+
+            let legacyState;
+            try {
+                legacyState = typeof saved === 'string' ? JSON.parse(saved) : saved;
+            } catch (error) {
+                throw new Error(`Өмнөх хөтчийн мэдээллийг уншиж чадсангүй: ${error.message}`);
+            }
+            applyDatabaseState(legacyState);
+            return true;
+        }
+
+        async function loadDatabase() {
+            validateSupabaseConfiguration();
+            const rows = await supabaseRequest(
+                `${SUPABASE_STATE_TABLE}?id=eq.1&select=state`
+            );
+            if (!Array.isArray(rows)) {
+                throw new Error('Supabase хүснэгтийн хариу буруу форматтай байна.');
+            }
+            if (rows.length > 0) {
+                applyDatabaseState(rows[0].state);
+                lastSyncedDatabaseState = JSON.parse(JSON.stringify(db));
+                return;
+            }
+
+            if (await readLegacyLocalDatabase()) {
+                await saveDatabase();
+                return;
+            }
+            await seedInitialDemoData();
+        }
+
+        function getChangedDatabaseState() {
+            const changedState = {};
+            for (const section of ['plans', 'preparations', 'engineerEvals', 'managerApprovals', 'actualWorkReports']) {
+                const changedEntries = {};
+                for (const [key, value] of Object.entries(db[section])) {
+                    if (JSON.stringify(value) !== JSON.stringify(lastSyncedDatabaseState[section][key])) {
+                        changedEntries[key] = value;
+                    }
+                }
+                if (Object.keys(changedEntries).length > 0) {
+                    changedState[section] = changedEntries;
+                }
+            }
+            return changedState;
+        }
+
+        async function saveDatabase() {
+            const saveOperation = databaseSaveQueue.then(async () => {
+                const changedState = getChangedDatabaseState();
+                if (Object.keys(changedState).length === 0) return;
+
+                await supabaseRequest('rpc/merge_railway_app_state', {
+                    method: 'POST',
+                    body: JSON.stringify({ incoming_state: changedState })
+                });
+
+                for (const [section, entries] of Object.entries(changedState)) {
+                    for (const [key, value] of Object.entries(entries)) {
+                        lastSyncedDatabaseState[section][key] = JSON.parse(JSON.stringify(value));
+                    }
+                }
+            });
+            databaseSaveQueue = saveOperation.catch(() => {});
+            return saveOperation;
+        }
+
+        async function seedInitialDemoData() {
+            const currentMonth = simulatedDate.substring(0, 7); // YYYY-MM
+            // Seed sample task for Section 1
+            const sampleDate = `${currentMonth}-04`;
+            db.plans[`1_${sampleDate}`] = [
+                {
+                    id: 'task_1',
+                    brigade: '1-р тасаг',
+                    location: 'Замын 120-р км, 4-р зуут',
+                    taskName: 'Үе холбоос чангалах ба рельс тохируулга',
+                    manpower: 8,
+                    signalman: 'Б.Бат-Эрдэнэ',
+                    status: 'Completed',
+                    actualManpower: 8,
+                    executionNote: 'Төлөвлөгөөний дагуу хийж гүйцэтгэсэн.'
+                }
+            ];
+            await saveDatabase();
+        }
+
+        // ==========================================
+        // DATE SIMULATION & LOCK RULES
+        // ==========================================
+        function initDateSimulator() {
+            document.getElementById('simulatedDateInput').value = simulatedDate;
+        }
+
+        function changeSimulatedDate(newDate) {
+            simulatedDate = newDate;
+            if (currentUser) {
+                if (currentUser.role === 'section') {
+                    document.getElementById('sectionMonthPicker').value = getDefaultSectionMonth();
+                    loadSectionPortal();
+                }
+                if (currentUser.role === 'engineer') loadEngineerData();
+                if (currentUser.role === 'manager') loadManagerDashboard();
+            }
+        }
+
+        function isPlanLocked(dateStr) {
+            return !dateStr || !planEditUnlocked;
+        }
+
+        function getLocalDateString(date = new Date()) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function isExecutionLocked(dateStr) {
+            return !dateStr || dateStr !== getLocalDateString();
+        }
+
+        function scheduleExecutionLock(dateStr) {
+            clearTimeout(executionLockTimeout);
+            if (isExecutionLocked(dateStr)) return;
+
+            const now = new Date();
+            const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            executionLockTimeout = setTimeout(() => {
+                if (currentModalDate !== dateStr) return;
+                renderModalTaskRows(dateStr, isPlanLocked(dateStr), true);
+                document.getElementById('saveExecutionBtn').disabled = true;
+                document.getElementById('modalLockSubtitle').textContent =
+                    'Гүйцэтгэлийн өдөр дууссан. Өмнөх өдрийн гүйцэтгэл зөвхөн харах горимд байна.';
+                setModalSaveStatus('executionSaveStatus', 'Гүйцэтгэлийг зөвхөн тухайн өдөр оруулах боломжтой.', 'text-xs text-red-700');
+                lucide.createIcons();
+            }, nextDay.getTime() - now.getTime() + 100);
+        }
+
+        function getDefaultSectionMonth() {
+            return simulatedDate.substring(0, 7);
+        }
+
+        function isPreparationLocked(targetDate, preparationDate) {
+            if (!targetDate) return true;
+
+            preparationDate = preparationDate || shiftDate(targetDate, -1);
+            const now = new Date();
+            return simulatedDate !== preparationDate
+                || (now.getHours() === 23 && now.getMinutes() >= 30);
+        }
+
+
+        // ==========================================
+        // AUTHENTICATION & USER MANAGEMENT
+        // ==========================================
+        function setupLoginUserDropdown() {
+            const role = document.getElementById('loginRole').value;
+            const select = document.getElementById('loginUserSelect');
+            select.innerHTML = '';
+
+            let list = [];
+            if (role === 'section') list = SECTIONS;
+            else if (role === 'engineer') list = ENGINEERS;
+            else if (role === 'manager') list = MANAGERS;
+
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.name;
+                select.appendChild(opt);
+            });
+        }
+
+        document.getElementById('loginRole').addEventListener('change', setupLoginUserDropdown);
+
+        function handleLogin(e) {
+            e.preventDefault();
+            if (!databaseReady) {
+                alert('Supabase холболт бэлэн биш байна. Тохиргоо болон SQL-г шалгаад хуудсыг дахин ачаална уу.');
+                return;
+            }
+            const role = document.getElementById('loginRole').value;
+            const userId = parseInt(document.getElementById('loginUserSelect').value);
+            const code = document.getElementById('loginCode').value;
+            const loginCodes = {
+                section: '1234',
+                engineer: '86114524',
+                manager: '86114520'
+            };
+
+            if (code !== loginCodes[role]) {
+                alert('Нууц код буруу байна!');
+                return;
+            }
+
+            let userName = '';
+            if (role === 'section') userName = SECTIONS.find(s => s.id === userId).name;
+            else if (role === 'engineer') userName = ENGINEERS.find(e => e.id === userId).name;
+            else if (role === 'manager') userName = MANAGERS.find(m => m.id === userId).name;
+
+            currentUser = { role, id: userId, name: userName };
+
+            // Update UI Header
+            document.getElementById('currentUserName').textContent = currentUser.name;
+            document.getElementById('currentUserRole').textContent = 
+                role === 'section' ? 'Замын хэсэг' : (role === 'engineer' ? 'Хяналтын инженер' : 'Удирдлага');
+
+            document.getElementById('loginScreen').classList.add('hidden');
+
+            // Show proper portal
+            document.getElementById('sectionPortal').classList.add('hidden');
+            document.getElementById('engineerPortal').classList.add('hidden');
+            document.getElementById('managerPortal').classList.add('hidden');
+
+            if (role === 'section') {
+                document.getElementById('sectionPortal').classList.remove('hidden');
+                document.getElementById('sectionMonthPicker').value = getDefaultSectionMonth();
+                loadSectionPortal();
+            } else if (role === 'engineer') {
+                document.getElementById('engineerPortal').classList.remove('hidden');
+                document.getElementById('engineerFilterDate').value = simulatedDate;
+                document.getElementById('engineerFilterMonth').value = simulatedDate.substring(0, 7);
+                loadEngineerData();
+            } else if (role === 'manager') {
+                document.getElementById('managerPortal').classList.remove('hidden');
+                document.getElementById('managerFilterMonth').value = simulatedDate.substring(0, 7);
+                loadManagerDashboard();
+            }
+
+            lucide.createIcons();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+
+        // ==========================================
+        // 1. ЗАМЫН ХЭСГИЙН ЛОГИК (SECTION PORTAL)
+        // ==========================================
+        let activeSectionTab = 'calendar';
+        let sectionChart1 = null;
+        let sectionChart2 = null;
+
+        function switchSectionTab(tab) {
+            activeSectionTab = tab;
+            ['calendar', 'dashboard', 'reviews'].forEach(t => {
+                document.getElementById(`sectionTab${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add('hidden');
+                document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`).className = 
+                    'py-3 px-1 border-b-2 font-medium text-sm text-slate-500 hover:text-slate-700 flex items-center space-x-2 border-transparent';
+            });
+
+            const activeBtn = document.getElementById(`tabBtn${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+            activeBtn.className = 'py-3 px-1 border-b-2 border-sky-600 font-semibold text-sm text-sky-600 flex items-center space-x-2';
+            document.getElementById(`sectionTab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
+
+            if (tab === 'dashboard') renderSectionCharts();
+            if (tab === 'reviews') renderSectionReviews();
+        }
+
+        function changeSectionMonth(monthStr) {
+            loadSectionPortal();
+            if (activeSectionTab === 'dashboard') renderSectionCharts();
+            if (activeSectionTab === 'reviews') renderSectionReviews();
+        }
+
+        function loadSectionPortal() {
+            document.getElementById('sectionTitleBadge').textContent = currentUser.name;
+            const monthStr = document.getElementById('sectionMonthPicker').value || simulatedDate.substring(0, 7);
+            
+            const lockBadge = document.getElementById('planLockBadge');
+            lockBadge.className = 'flex items-center space-x-1 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+            lockBadge.innerHTML = '<i data-lucide="lock-keyhole" class="w-4 h-4"></i><span>Төлөвлөгөө түгжээтэй · зөвхөн харах</span>';
+
+            renderCalendarGrid(monthStr);
+            updateSectionKPIs(monthStr);
+            lucide.createIcons();
+        }
+
+        function renderCalendarGrid(monthStr) {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const [year, month] = monthStr.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0 is Sunday
+
+            // Offset for Monday start
+            let startOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+            for (let i = 0; i < startOffset; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'h-24 bg-slate-50/50 rounded-lg border border-slate-100';
+                grid.appendChild(emptyCell);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayStr = String(day).padStart(2, '0');
+                const fullDate = `${monthStr}-${dayStr}`;
+                const planKey = `${currentUser.id}_${fullDate}`;
+                const tasks = db.plans[planKey] || [];
+
+                const cell = document.createElement('div');
+                cell.className = 'h-28 bg-white p-2 rounded-lg border border-slate-200 hover:border-sky-500 cursor-pointer transition flex flex-col justify-between group relative';
+                cell.onclick = () => openDayModal(fullDate);
+
+                let taskCount = tasks.length;
+                let manpowerSum = tasks.reduce((sum, t) => sum + (parseInt(t.manpower) || 0), 0);
+                let completedCount = tasks.filter(t => t.status === 'Completed').length;
+
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm ${monthStr === simulatedDate.substring(0, 7) && day === parseInt(simulatedDate.split('-')[2]) ? 'bg-sky-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs' : 'text-slate-700'}">${day}</span>
+                        ${taskCount > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${taskCount} ажил</span>` : ''}
+                    </div>
+
+                    <div class="space-y-1 my-1">
+                        ${taskCount > 0 ? `
+                            <div class="text-[11px] text-slate-600 font-medium truncate">${tasks[0].taskName}</div>
+                            <div class="text-[10px] text-slate-400"><i data-lucide="users" class="w-3 h-3 inline"></i> ${manpowerSum} хүн</div>
+                        ` : `<div class="text-[10px] text-slate-300 italic">Ажил төлөвлөөгүй</div>`}
+                    </div>
+
+                    <div class="text-[10px] flex items-center justify-between border-t border-slate-100 pt-1">
+                        <span class="${completedCount === taskCount && taskCount > 0 ? 'text-emerald-600 font-bold' : 'text-slate-400'}">
+                            ${taskCount > 0 ? `${completedCount}/${taskCount} биелсэн` : ''}
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(cell);
+            }
+        }
+
+        function updateSectionKPIs(monthStr) {
+            let totalTasks = 0;
+            let totalManpower = 0;
+            let completedTasks = 0;
+            let brigadesSet = new Set();
+
+            Object.keys(db.plans).forEach(key => {
+                if (key.startsWith(`${currentUser.id}_${monthStr}`)) {
+                    const tasks = db.plans[key];
+                    tasks.forEach(t => {
+                        totalTasks++;
+                        totalManpower += (parseInt(t.manpower) || 0);
+                        if (t.status === 'Completed') completedTasks++;
+                        if (t.brigade) brigadesSet.add(t.brigade);
+                    });
+                }
+            });
+
+            document.getElementById('secTotalTasks').textContent = totalTasks;
+            document.getElementById('secTotalManpower').textContent = `${totalManpower} хүн`;
+            document.getElementById('secExecutionRate').textContent = totalTasks > 0 ? `${Math.round((completedTasks / totalTasks) * 100)}%` : '0%';
+            document.getElementById('secActiveBrigades').textContent = brigadesSet.size;
+        }
+
+        // Section Dashboard Charts
+        function renderSectionCharts() {
+            const monthStr = document.getElementById('sectionMonthPicker').value || simulatedDate.substring(0, 7);
+            
+            let completed = 0, partial = 0, uncompleted = 0;
+            let brigadeData = {};
+
+            Object.keys(db.plans).forEach(key => {
+                if (key.startsWith(`${currentUser.id}_${monthStr}`)) {
+                    db.plans[key].forEach(t => {
+                        if (t.status === 'Completed') completed++;
+                        else if (t.status === 'Partial') partial++;
+                        else uncompleted++;
+
+                        const b = t.brigade || 'Ерөнхий';
+                        brigadeData[b] = (brigadeData[b] || 0) + (parseInt(t.manpower) || 0);
+                    });
+                }
+            });
+
+            // Chart 1: Execution Rate
+            const ctx1 = document.getElementById('sectionExecutionChart').getContext('2d');
+            if (sectionChart1) sectionChart1.destroy();
+            sectionChart1 = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Биелсэн (100%)', 'Хэсэгчлэн (50-90%)', 'Хийгдээгүй (0%)'],
+                    datasets: [{
+                        data: [completed, partial, uncompleted],
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Chart 2: Brigade Manpower Distribution
+            const ctx2 = document.getElementById('sectionBrigadeChart').getContext('2d');
+            if (sectionChart2) sectionChart2.destroy();
+            sectionChart2 = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(brigadeData).length > 0 ? Object.keys(brigadeData) : ['Тасаг 1'],
+                    datasets: [{
+                        label: 'Нийт хуваарилагдсан хүн/өдөр',
+                        data: Object.values(brigadeData).length > 0 ? Object.values(brigadeData) : [0],
+                        backgroundColor: '#0284c7'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            renderSectionActualWorkSummary();
+        }
+
+        function getActualWorkUnit(workType) {
+            return workType.match(/\/([^/]+)\/$/)?.[1] || '';
+        }
+
+        function renderSectionActualWorkSummary() {
+            const container = document.getElementById('sectionActualWorkSummary');
+            const totals = new Map(ACTUAL_WORK_TYPES.map(workType => [workType, { quantity: 0, entries: 0 }]));
+            const dailyEntries = [];
+            const selectedMonth = document.getElementById('sectionMonthPicker').value || simulatedDate.substring(0, 7);
+            const monthPrefix = `${currentUser.id}_${selectedMonth}-`;
+            const today = getLocalDateString();
+
+            Object.entries(db.actualWorkReports).forEach(([key, entries]) => {
+                if (!key.startsWith(monthPrefix)) return;
+                const date = key.slice(`${currentUser.id}_`.length);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || !Array.isArray(entries)) return;
+                entries.forEach(entry => {
+                    if (!totals.has(entry.workType)) return;
+                    const quantity = Number(entry.quantity);
+                    if (!Number.isFinite(quantity) || quantity <= 0) return;
+                    const total = totals.get(entry.workType);
+                    total.quantity += quantity;
+                    total.entries++;
+                    dailyEntries.push({ date, ...entry, quantity });
+                });
+            });
+            dailyEntries.sort((first, second) =>
+                second.date.localeCompare(first.date) ||
+                String(first.location).localeCompare(String(second.location), 'mn') ||
+                String(first.workType).localeCompare(String(second.workType), 'mn')
+            );
+            const formatQuantity = value => new Intl.NumberFormat('mn-MN', { maximumFractionDigits: 2 }).format(value);
+
+            container.innerHTML = `
+                <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-200 px-5 py-4">
+                        <h3 class="text-sm font-bold text-slate-800">Хийсэн ажлын өссөн дүн</h3>
+                        <p class="mt-1 text-[11px] text-slate-500">${escapeHtml(selectedMonth)} сарын тухайн ажлын бүртгэлийн нийт хэмжээ</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-2">№</th>
+                                    <th class="px-4 py-2">Хийсэн ажлын нэр</th>
+                                    <th class="px-4 py-2 text-right">Нийт хэмжээ</th>
+                                    <th class="px-4 py-2 text-right">Бүртгэлийн тоо</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${ACTUAL_WORK_TYPES.map((workType, index) => {
+                                    const total = totals.get(workType);
+                                    return `
+                                        <tr>
+                                            <td class="px-4 py-2 text-slate-400">${index + 1}</td>
+                                            <td class="px-4 py-2 font-medium">${escapeHtml(workType)}</td>
+                                            <td class="px-4 py-2 text-right font-bold text-sky-800">${formatQuantity(total.quantity)} ${escapeHtml(getActualWorkUnit(workType))}</td>
+                                            <td class="px-4 py-2 text-right text-slate-500">${total.entries}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-200 px-5 py-4">
+                        <h3 class="text-sm font-bold text-slate-800">${escapeHtml(selectedMonth)} сарын өдөрчилсөн хийсэн ажлын мэдээ</h3>
+                        <p class="mt-1 text-[11px] text-slate-500">${dailyEntries.length} ажлын бүртгэл · шинэ өдрөөс хуучин руу</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[700px] text-left text-xs text-slate-700">
+                            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-2">Огноо</th>
+                                    <th class="px-4 py-2">Байршил</th>
+                                    <th class="px-4 py-2">Хийсэн ажил</th>
+                                    <th class="px-4 py-2 text-right">Хийсэн хэмжээ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${dailyEntries.length ? dailyEntries.map(entry => `
+                                    <tr>
+                                        <td class="whitespace-nowrap px-4 py-2 font-semibold text-slate-600">${escapeHtml(entry.date)}</td>
+                                        <td class="px-4 py-2">${escapeHtml(entry.location || '—')}</td>
+                                        <td class="px-4 py-2 font-medium">${escapeHtml(entry.workType)}</td>
+                                        <td class="whitespace-nowrap px-4 py-2 text-right font-bold text-sky-800">${formatQuantity(entry.quantity)} ${escapeHtml(getActualWorkUnit(entry.workType))}</td>
+                                    </tr>
+                                `).join('') : `
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-6 text-center text-slate-400">${escapeHtml(selectedMonth)} сард хийсэн ажлын бүртгэл алга байна.</td>
+                                    </tr>
+                                `}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderSectionReviews() {
+            const monthStr = document.getElementById('sectionMonthPicker').value || simulatedDate.substring(0, 7);
+            const container = document.getElementById('sectionReviewsList');
+            container.innerHTML = '';
+
+            // Show management acknowledgement and comments for this section.
+            const mgrAppr = db.managerApprovals[`${currentUser.id}_${monthStr}`];
+            if (mgrAppr) {
+                const mgrCard = document.createElement('div');
+                mgrCard.className = 'bg-purple-50 border border-purple-200 p-4 rounded-xl space-y-2';
+                mgrCard.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-purple-900 text-sm"><i data-lucide="message-square" class="w-4 h-4 inline"></i> Удирдлагын тэмдэглэл</span>
+                        <span class="text-xs px-2 py-0.5 rounded font-bold ${mgrAppr.acknowledged || mgrAppr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${mgrAppr.acknowledged || mgrAppr.status === 'Approved' ? 'Танилцсан' : 'Танилцаагүй'}</span>
+                    </div>
+                    <p class="text-xs text-purple-800"><b>Удирдлага:</b> ${escapeHtml(mgrAppr.managerName || 'Тодорхойгүй')}</p>
+                    <p class="text-xs text-purple-800 whitespace-pre-wrap"><b>Сэтгэгдэл:</b> ${escapeHtml(mgrAppr.comment || 'Сэтгэгдэл үлдээгээгүй')}</p>
+                    <div class="text-[10px] text-purple-500">${escapeHtml(mgrAppr.date || '')}</div>
+                `;
+                container.appendChild(mgrCard);
+            }
+
+            // Find Engineer Reviews for this month
+            let engFound = false;
+            Object.keys(db.engineerEvals).forEach(key => {
+                if (key.startsWith(`${currentUser.id}_${monthStr}`)) {
+                    engFound = true;
+                    const eval = db.engineerEvals[key];
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border border-slate-200 p-4 rounded-xl space-y-2 shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-bold text-slate-800 text-sm">${escapeHtml(eval.date)} - Инженерийн сэтгэгдэл</span>
+                            <span class="text-xs font-semibold text-indigo-600">${escapeHtml(eval.engineerName || 'Инженер')}</span>
+                        </div>
+                        <div class="text-xs bg-slate-50 p-2 rounded text-slate-700 mt-2 whitespace-pre-wrap"><b>Сэтгэгдэл:</b> ${escapeHtml(eval.comment || 'Сэтгэгдэл үлдээгээгүй')}</div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+
+            if (!mgrAppr && !engFound) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Одоогоор инженер болон удирдлагаас ирүүлсэн сэтгэгдэл байхгүй байна.</div>`;
+            }
+            lucide.createIcons();
+        }
+
+
+        // ==========================================
+        // DAY TASKS MODAL LOGIC (PLANNING & EXECUTION)
+        // ==========================================
+        let currentModalDate = null;
+        let modalTaskDrafts = [];
+        let modalPersistedTaskIds = [];
+        let modalActualWorkDrafts = [];
+        let modalActualWorkPersistedIds = [];
+        let modalPreparationDraft = null;
+        let modalPreparationTargetDate = null;
+        let preparationLockTimeout = null;
+        let executionLockTimeout = null;
+
+        function openDayModal(dateStr) {
+            currentModalDate = dateStr;
+            const planKey = `${currentUser.id}_${dateStr}`;
+            const savedTasks = db.plans[planKey] || [];
+            planEditUnlocked = savedTasks.length === 0;
+            const planLocked = isPlanLocked(dateStr);
+            const executionLocked = isExecutionLocked(dateStr);
+            modalPersistedTaskIds = savedTasks.map((task, index) => task.id || `legacy_${index}`);
+            modalTaskDrafts = savedTasks.map((task, index) => ({
+                ...task,
+                id: modalPersistedTaskIds[index]
+            }));
+            const savedActualWork = db.actualWorkReports[planKey] || [];
+            modalActualWorkPersistedIds = savedActualWork.map((entry, index) => entry.id || `actual_${index}`);
+            modalActualWorkDrafts = savedActualWork.map((entry, index) => ({
+                ...entry,
+                id: modalActualWorkPersistedIds[index]
+            }));
+            modalPreparationTargetDate = getNextPlannedWorkDate(dateStr);
+            modalPreparationDraft = {
+                ...(db.preparations[`${currentUser.id}_${modalPreparationTargetDate}`] || {})
+            };
+
+            document.getElementById('modalDateTitle').textContent = `${dateStr}-ний ажлын төлөвлөгөө ба гүйцэтгэл`;
+            document.getElementById('modalLockSubtitle').textContent = executionLocked
+                ? 'Гүйцэтгэлийг зөвхөн тухайн өдөр оруулж, засварлана. Өмнөх болон дараагийн өдрийн гүйцэтгэл харах горимд байна.'
+                : planLocked
+                    ? 'Гүйцэтгэлийг өнөөдөр оруулах боломжтой. Төлөвлөгөөг засварлахын тулд код оруулна уу.'
+                    : 'Төлөвлөгөө болон өнөөдрийн гүйцэтгэлийг засварлах боломжтой.';
+
+            document.getElementById('unlockPlanBtn').style.display = planLocked ? 'inline-flex' : 'none';
+            document.getElementById('addNewTaskBtn').style.display = planLocked ? 'none' : 'inline-flex';
+            document.getElementById('savePlanBtn').style.display = planLocked ? 'none' : 'inline-flex';
+            updateExecutionSaveButton();
+            document.getElementById('planSaveStatus').textContent = '';
+            document.getElementById('executionSaveStatus').textContent = executionLocked
+                ? 'Гүйцэтгэлийг зөвхөн тухайн өдөр оруулах боломжтой.'
+                : '';
+
+            renderModalTaskRows(dateStr, planLocked, executionLocked);
+            document.getElementById('dayModal').classList.remove('hidden');
+            scheduleExecutionLock(dateStr);
+            lucide.createIcons();
+        }
+
+        function closeDayModal() {
+            document.getElementById('dayModal').classList.add('hidden');
+            planEditUnlocked = false;
+            clearTimeout(executionLockTimeout);
+        }
+
+        function unlockPlanEditing() {
+            const code = prompt('Төлөвлөгөө засварлах нууц кодыг оруулна уу:');
+            if (code === null) return;
+            if (code !== PLAN_EDIT_CODE) {
+                alert('Нууц код буруу байна.');
+                return;
+            }
+
+            planEditUnlocked = true;
+            document.getElementById('modalLockSubtitle').textContent = isExecutionLocked(currentModalDate)
+                ? 'Төлөвлөгөө засварлах боломжтой. Гүйцэтгэлийг зөвхөн тухайн өдөр оруулна.'
+                : 'Төлөвлөгөө болон өнөөдрийн гүйцэтгэлийг засварлах боломжтой.';
+            document.getElementById('unlockPlanBtn').style.display = 'none';
+            document.getElementById('addNewTaskBtn').style.display = 'inline-flex';
+            document.getElementById('savePlanBtn').style.display = 'inline-flex';
+            renderModalTaskRows(currentModalDate, false, false);
+            lucide.createIcons();
+        }
+
+        function shiftDate(dateStr, days) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const date = new Date(year, month - 1, day + days);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function getNextPlannedWorkDate(dateStr) {
+            const nextDate = shiftDate(dateStr, 1);
+            const planKeyPrefix = `${currentUser.id}_`;
+            const plannedDates = Object.keys(db.plans)
+                .filter(key => key.startsWith(planKeyPrefix))
+                .map(key => key.slice(planKeyPrefix.length))
+                .filter(planDate => planDate > dateStr && db.plans[`${planKeyPrefix}${planDate}`]?.length > 0)
+                .sort();
+            return plannedDates[0] || nextDate;
+        }
+
+        function renderModalTaskRows(dateStr, planLocked, executionLocked) {
+            executionLocked = isExecutionLocked(dateStr);
+            const container = document.getElementById('modalTaskList');
+            container.innerHTML = '';
+
+            const tasks = modalTaskDrafts;
+
+            if (tasks.length === 0 && planLocked) {
+                container.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">${executionLocked ? 'Энэ өдөрт ажил төлөвлөөгүй байна.' : 'Төлөвлөгөө оруулаагүй байна. Засварлахын тулд нууц код оруулна уу.'}</div>`;
+                renderActualWorkEntries(executionLocked);
+                renderTomorrowPreparation(dateStr);
+                return;
+            }
+
+            tasks.forEach((task, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 relative group';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span class="text-xs font-bold text-sky-800 uppercase">Ажил #${index + 1}</span>
+                        ${!planLocked ? `
+                            <button onclick="removeTaskRow(${index})" class="text-red-500 hover:text-red-700 text-xs flex items-center space-x-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Устгах</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <!-- Planning Fields -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Тасаг / Бригад</label>
+                            <input type="text" data-field="brigade" data-index="${index}" value="${task.brigade || '1-р тасаг'}" ${planLocked ? 'disabled' : ''} class="w-full bg-white border border-slate-300 rounded p-2 text-xs font-semibold focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Байршил (Км / Зуут)</label>
+                            <input type="text" data-field="location" data-index="${index}" value="${task.location || ''}" placeholder="Замын км, өртөө" ${planLocked ? 'disabled' : ''} class="w-full bg-white border border-slate-300 rounded p-2 text-xs focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Гүйцэтгэх ажил</label>
+                            <input type="text" data-field="taskName" data-index="${index}" value="${task.taskName || ''}" placeholder="Ажлын нэр" ${planLocked ? 'disabled' : ''} class="w-full bg-white border border-slate-300 rounded p-2 text-xs font-semibold focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Хүн хүч / Дохиочин</label>
+                            <div class="grid grid-cols-2 gap-1">
+                                <input type="number" data-field="manpower" data-index="${index}" value="${task.manpower || 0}" placeholder="Хүн" ${planLocked ? 'disabled' : ''} class="w-full bg-white border border-slate-300 rounded p-2 text-xs focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-600">
+                                <input type="text" data-field="signalman" data-index="${index}" value="${task.signalman || ''}" placeholder="Дохиочин" ${planLocked ? 'disabled' : ''} class="w-full bg-white border border-slate-300 rounded p-2 text-xs focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Execution Fields (Enabled when Execution Phase) -->
+                    <div class="bg-white p-3 rounded-lg border border-slate-200 mt-2 space-y-2">
+                        <div class="text-[11px] font-bold text-slate-700 uppercase flex items-center space-x-1">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Өдөр тутмын Гүйцэтгэлийн Бүртгэл</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-1">Гүйцэтгэлийн төлөв (Select)</label>
+                                <select data-field="status" data-index="${index}" ${executionLocked ? 'disabled' : ''} class="w-full bg-slate-50 border border-slate-300 rounded p-1.5 text-xs font-semibold focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                                    <option value="Uncompleted" ${task.status === 'Uncompleted' ? 'selected' : ''}>Хийгдээгүй (0%)</option>
+                                    <option value="Partial" ${task.status === 'Partial' ? 'selected' : ''}>Хэсэгчлэн биелсэн (50-70%)</option>
+                                    <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Биелсэн (100%)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-1">Бодит оролцсон хүн хүч</label>
+                                <input type="number" data-field="actualManpower" data-index="${index}" value="${task.actualManpower || task.manpower || 0}" ${executionLocked ? 'disabled' : ''} class="w-full bg-slate-50 border border-slate-300 rounded p-1.5 text-xs focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-1">Гүйцэтгэлийн тайлбар / Сэтгэгдэл</label>
+                                <input type="text" data-field="executionNote" data-index="${index}" value="${task.executionNote || ''}" placeholder="Тайлбарыг энд бичнэ үү" ${executionLocked ? 'disabled' : ''} class="w-full bg-slate-50 border border-slate-300 rounded p-1.5 text-xs focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            renderActualWorkEntries(executionLocked);
+            renderTomorrowPreparation(dateStr);
+        }
+
+        function renderActualWorkEntries(executionLocked) {
+            const container = document.getElementById('actualWorkEntry');
+            const entries = modalActualWorkDrafts;
+            const fieldDisabled = executionLocked ? 'disabled' : '';
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Тухайн өдөр хийсэн ажлын мэдээ</h4>
+                        <p class="mt-1 text-[11px] text-slate-500">Байршил, ажлын нэр, хийсэн хэмжээ оруулна. 10 хүртэл ажил бүртгэнэ.</p>
+                    </div>
+                    <button type="button" onclick="addActualWorkEntry()" ${executionLocked || entries.length >= 10 ? 'disabled' : ''} class="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                        + Ажил нэмэх (${entries.length}/10)
+                    </button>
+                </div>
+                ${entries.length ? `
+                    <div class="grid grid-cols-1 gap-2">
+                        ${entries.map((entry, index) => `
+                            <div class="relative rounded-lg border border-slate-200 bg-white p-3">
+                                ${!executionLocked ? `<button type="button" onclick="removeActualWorkEntry(${index})" aria-label="Ажлыг устгах" class="absolute right-2 top-2 rounded px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50">Устгах</button>` : ''}
+                                <div class="grid grid-cols-1 gap-2 pr-0 sm:grid-cols-3 sm:pr-16">
+                                    <label class="block text-[10px] font-semibold text-slate-500">
+                                        Байршил
+                                        <input type="text" data-actual-work="location" data-index="${index}" value="${escapeHtml(entry.location || '')}" placeholder="Жишээ: 532 км" ${fieldDisabled} class="mt-1 w-full rounded border border-slate-300 p-2 text-xs text-slate-800 focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                                    </label>
+                                    <label class="block text-[10px] font-semibold text-slate-500">
+                                        Хийсэн ажил
+                                        <select data-actual-work="workType" data-index="${index}" ${fieldDisabled} class="mt-1 w-full rounded border border-slate-300 bg-white p-2 text-xs text-slate-800 focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                                            <option value="">Ажил сонгоно уу</option>
+                                            ${ACTUAL_WORK_TYPES.map(workType => `<option value="${escapeHtml(workType)}" ${entry.workType === workType ? 'selected' : ''}>${escapeHtml(workType)}</option>`).join('')}
+                                        </select>
+                                    </label>
+                                    <label class="block text-[10px] font-semibold text-slate-500">
+                                        Хийсэн хэмжээ
+                                        <input type="number" min="0.01" step="any" data-actual-work="quantity" data-index="${index}" value="${escapeHtml(entry.quantity ?? '')}" placeholder="Хэмжээ" ${fieldDisabled} class="mt-1 w-full rounded border border-slate-300 p-2 text-xs text-slate-800 focus:ring-1 focus:ring-sky-500 disabled:bg-slate-100">
+                                    </label>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '<p class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-400">Өнөөдрийн хийсэн ажлыг хараахан бүртгээгүй байна.</p>'}
+            `;
+        }
+
+        function updateExecutionSaveButton() {
+            const hasSavedPlanTasks = modalTaskDrafts.some(task => modalPersistedTaskIds.includes(task.id));
+            const hasSavedOrNewActualWork = modalActualWorkDrafts.length > 0 ||
+                (currentUser && db.actualWorkReports[`${currentUser.id}_${currentModalDate}`]?.length > 0);
+            document.getElementById('saveExecutionBtn').disabled =
+                isExecutionLocked(currentModalDate) || (!hasSavedPlanTasks && !hasSavedOrNewActualWork);
+        }
+
+        function syncActualWorkInputs() {
+            document.querySelectorAll('#actualWorkEntry [data-actual-work]').forEach(input => {
+                const index = Number(input.getAttribute('data-index'));
+                const field = input.getAttribute('data-actual-work');
+                if (modalActualWorkDrafts[index]) {
+                    modalActualWorkDrafts[index][field] = field === 'quantity'
+                        ? (input.value === '' ? '' : Number(input.value))
+                        : input.value;
+                }
+            });
+        }
+
+        function addActualWorkEntry() {
+            if (isExecutionLocked(currentModalDate) || modalActualWorkDrafts.length >= 10) return;
+            syncActualWorkInputs();
+            modalActualWorkDrafts.push({ id: `actual_${Date.now()}`, location: '', workType: '', quantity: '' });
+            renderActualWorkEntries(false);
+            updateExecutionSaveButton();
+        }
+
+        function removeActualWorkEntry(index) {
+            if (isExecutionLocked(currentModalDate)) return;
+            syncActualWorkInputs();
+            modalActualWorkDrafts.splice(index, 1);
+            renderActualWorkEntries(false);
+            updateExecutionSaveButton();
+        }
+
+        function getPlannedBrigadeNames(tasks) {
+            return [...new Set(tasks.map(task => String(task.brigade || '').trim() || 'Тасаг заагаагүй'))];
+        }
+
+        function getBrigadePlanStatus(preparation, brigade) {
+            const brigadeStatuses = preparation?.brigadeFollowsPlan;
+            if (brigadeStatuses && typeof brigadeStatuses === 'object') {
+                return Object.prototype.hasOwnProperty.call(brigadeStatuses, brigade) &&
+                    ['yes', 'no'].includes(brigadeStatuses[brigade])
+                    ? brigadeStatuses[brigade]
+                    : '';
+            }
+            return ['yes', 'no'].includes(preparation?.followsPlan) ? preparation.followsPlan : '';
+        }
+
+        function hasBrigadeNotFollowingPlan(preparation, tasks) {
+            const brigades = getPlannedBrigadeNames(tasks);
+            return brigades.length
+                ? brigades.some(brigade => getBrigadePlanStatus(preparation, brigade) === 'no')
+                : preparation?.followsPlan === 'no';
+        }
+
+        function formatManpowerCounts(preparation) {
+            if (!preparation) return 'Мэдээлэл ирүүлээгүй';
+            const counts = [
+                ['brigadeCount', 'бригад'],
+                ['trackWorkerCount', 'замчин'],
+                ['signalmanCount', 'дохиочин']
+            ];
+            return counts.map(([field, label]) => {
+                const count = preparation[field];
+                return `${count !== undefined && count !== null && count !== '' ? escapeHtml(count) : 'Оруулаагүй'} ${label}`;
+            }).join(' · ');
+        }
+
+        function renderTomorrowPreparation(dateStr) {
+            const targetDate = modalPreparationTargetDate || getNextPlannedWorkDate(dateStr);
+            const preparationLocked = isPreparationLocked(targetDate, dateStr);
+            const reportKey = `${currentUser.id}_${targetDate}`;
+            const report = modalPreparationDraft || db.preparations[reportKey] || {};
+            const plannedTasks = db.plans[reportKey] || [];
+            const plannedBrigades = getPlannedBrigadeNames(plannedTasks);
+            const container = document.getElementById('tomorrowPreparation');
+            const fieldDisabled = preparationLocked ? 'disabled' : '';
+            const selectField = (field, label, options, value, onChange = '') => `
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">${label}</label>
+                    <select data-preparation="${field}" ${onChange ? `onchange="${onChange}"` : ''} ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                        ${options.map(option => `<option value="${option.value}" ${value === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}
+                    </select>
+                </div>
+            `;
+            const yesNo = [
+                { value: 'yes', label: 'Тийм' },
+                { value: 'no', label: 'Үгүй' }
+            ];
+            const hasAlternativeWork = hasBrigadeNotFollowingPlan(report, plannedTasks);
+            const tetraRadio = report.tetraRadio || 'yes';
+            const selectedTetraStationIds = Array.isArray(report.tetraStationIds)
+                ? report.tetraStationIds
+                : report.tetraStationId ? [report.tetraStationId] : [];
+            const selectedProtectionMeasures = Array.isArray(report.protection)
+                ? report.protection.filter(measure => PROTECTION_MEASURES.includes(measure))
+                : [];
+            if (!selectedTetraStationIds.length && report.tetraStationNumber) {
+                for (const group of TETRA_STATION_GROUPS) {
+                    const stationIndex = group.stations.findIndex(station => station.number === report.tetraStationNumber);
+                    if (stationIndex >= 0) {
+                        selectedTetraStationIds.push(`${group.section}_${stationIndex}`);
+                        break;
+                    }
+                }
+            }
+            const preparationLockMessage = simulatedDate !== dateStr
+                ? 'Зөвхөн нээгдсэн өдрийн бэлтгэлийг оруулах боломжтой.'
+                : preparationLocked
+                    ? 'Оруулах хугацаа 23:30-д дууссан. Зөвхөн харах горим.'
+                    : 'Мэдээлэл оруулах хугацаа: тухайн өдрийн 23:30 хүртэл.';
+            const plannedTasksHtml = plannedTasks.length
+                ? plannedTasks.map((task, index) => `
+                    <div class="rounded-lg border border-amber-100 bg-white p-3 text-xs">
+                        <div class="font-semibold text-slate-800">Ажил #${index + 1}: ${escapeHtml(task.taskName || 'Ажлын нэр оруулаагүй')}</div>
+                        <div class="mt-1 text-slate-600">${escapeHtml(task.brigade || 'Бригад тодорхойгүй')} · ${escapeHtml(task.location || 'Байршил оруулаагүй')} · ${escapeHtml(task.manpower ?? 0)} хүн</div>
+                        <div class="mt-1 text-slate-500">Дохиочин: ${escapeHtml(task.signalman || 'Тодорхойгүй')}</div>
+                    </div>
+                `).join('')
+                : '<p class="text-xs text-slate-500">Дараагийн өдөр төлөвлөгөөт ажил алга байна. Календарь дээр ажил нэмж болно.</p>';
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-2 border-b border-amber-200 pb-3">
+                    <div>
+                        <h4 class="font-bold text-amber-950 text-sm">Дараагийн ажлын бэлтгэл · ${targetDate}</h4>
+                        <p class="text-[11px] text-amber-800 mt-1">Төлөвлөгөө, гүйцэтгэлийн мэдээллийг хамт хадгалж инженерт илгээнэ.</p>
+                        <p class="text-[11px] ${preparationLocked ? 'text-red-700' : 'text-amber-800'} mt-1">${preparationLockMessage}</p>
+                    </div>
+                    ${report.reportedOn ? `<span class="text-[10px] text-amber-800">Илгээсэн: ${escapeHtml(report.reportedOn)}</span>` : ''}
+                </div>
+                <div class="space-y-2">
+                    <div class="text-[11px] font-bold text-slate-700 uppercase">${targetDate}-ний төлөвлөгөөт ажил</div>
+                    ${plannedTasksHtml}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2 space-y-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Бригад тус бүр төлөвлөгөөний дагуу ажиллах эсэх</label>
+                            <p class="text-[10px] text-slate-500">Бригад бүрийн хариуг тусад нь сонгоно уу.</p>
+                        </div>
+                        ${plannedBrigades.length ? plannedBrigades.map(brigade => {
+                            const status = getBrigadePlanStatus(report, brigade);
+                            return `
+                                <div class="grid grid-cols-1 sm:grid-cols-2 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
+                                    <span class="text-xs font-semibold text-slate-700">${escapeHtml(brigade)}</span>
+                                    <select data-preparation="brigadeFollowsPlan" data-brigade="${escapeHtml(brigade)}" onchange="toggleAlternativeWorkFields()" ${fieldDisabled} required class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                                        <option value="" ${status ? '' : 'selected'}>Хариу сонгоно уу</option>
+                                        ${yesNo.map(option => `<option value="${option.value}" ${status === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}
+                                    </select>
+                                </div>
+                            `;
+                        }).join('') : '<p class="text-xs text-slate-500">Төлөвлөгөөт бригад бүртгэгдээгүй байна.</p>'}
+                    </div>
+                    ${selectField('visibility', 'Үзэгдэх орчин', [
+                        { value: 'normal', label: 'Хэвийн' },
+                        { value: 'limited', label: 'Хязгаарлагдмал' }
+                    ], report.visibility || 'normal')}
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Маргааш ажиллах замчин / дохиочин</label>
+                        <input type="text" data-preparation="signalman" value="${escapeHtml(report.signalman || '')}" placeholder="Нэр, овог" ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ажиллах хүн хүчний тоо</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            ${[
+                                ['brigadeCount', 'бригад'],
+                                ['trackWorkerCount', 'замчин'],
+                                ['signalmanCount', 'дохиочин']
+                            ].map(([field, label]) => `
+                                <label class="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+                                    <input type="number" min="0" step="1" required data-preparation="${field}" value="${escapeHtml(report[field] ?? '')}" ${fieldDisabled} class="w-20 rounded border border-slate-300 p-1.5 text-center text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                                    <span>${label}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ${selectField('additionalSignalman', 'Нэмэлт дохиочин ажиллах эсэх', yesNo, report.additionalSignalman || 'no')}
+                    ${selectField('tetraRadio', 'Тетра станц байрлуулах эсэх', yesNo, tetraRadio, 'toggleTetraStationFields(this.value)')}
+                    <div id="tetraStationFields" class="${tetraRadio === 'yes' ? '' : 'hidden'}">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ажилд гаргасан тетра станцын харьяалал, дугаар (5 хүртэл)</label>
+                        <p class="mb-1 text-[10px] text-slate-500">Олон станц сонгохдоо Ctrl (Mac дээр Command) дарж сонгоно уу.</p>
+                        <select data-preparation="tetraStationIds" data-previous-selection="${escapeHtml(JSON.stringify(selectedTetraStationIds))}" multiple size="7" onchange="updateTetraStationSelection(this)" ${tetraRadio === 'yes' && !preparationLocked ? 'required' : 'disabled'} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                            ${TETRA_STATION_GROUPS.map(group => `
+                                <optgroup label="${group.section} · ${group.location}">
+                                    ${group.stations.map((station, index) => {
+                                        const stationId = `${group.section}_${index}`;
+                                        const selected = selectedTetraStationIds.includes(stationId);
+                                        return `<option value="${stationId}" ${selected ? 'selected' : ''}>${station.affiliation} · ${station.number}</option>`;
+                                    }).join('')}
+                                </optgroup>
+                            `).join('')}
+                            <option value="none" ${selectedTetraStationIds.includes('none') ? 'selected' : ''}>Тетра станц байхгүй</option>
+                        </select>
+                        <p id="tetraStationSelectionStatus" class="mt-1 text-[10px] text-slate-500">${selectedTetraStationIds.includes('none') ? 'Тетра станц байхгүй' : `Сонгосон: ${selectedTetraStationIds.length}/5`}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Хорио, хамгаалалтын төрөл</label>
+                        <p class="mb-1 text-[10px] text-slate-500">Олон төрөл сонгохдоо Ctrl (Mac дээр Command) дарна уу.</p>
+                        <select data-preparation="protection" multiple size="5" required ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                            ${PROTECTION_MEASURES.map(measure => `<option value="${measure}" ${selectedProtectionMeasures.includes(measure) ? 'selected' : ''}>${measure}</option>`).join('')}
+                        </select>
+                        ${!Array.isArray(report.protection) && report.protection
+                            ? `<p class="mt-1 text-[10px] text-amber-700">Өмнөх хариулт: ${report.protection === 'yes' ? 'Тийм' : report.protection === 'no' ? 'Үгүй' : escapeHtml(report.protection)}. Шинэ төрлөөс сонгоно уу.</p>`
+                            : ''}
+                    </div>
+                    <div id="alternativeWorkFields" class="${hasAlternativeWork ? '' : 'hidden'} sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Төлөвлөгөөнөөс өөр байршил</label>
+                            <input type="text" data-preparation="alternativeLocation" value="${escapeHtml(report.alternativeLocation || '')}" placeholder="Замын км, өртөө" ${hasAlternativeWork ? 'required' : ''} ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Төлөвлөгөөний бус ажил</label>
+                            <input type="text" data-preparation="alternativeTask" value="${escapeHtml(report.alternativeTask || '')}" placeholder="Ажлын нэр" ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Нэмэлт дохиочны нэр</label>
+                        <input type="text" data-preparation="additionalSignalmanName" value="${escapeHtml(report.additionalSignalmanName || '')}" placeholder="Нэр, овог" ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ажил өөрчлөгдсөн шалтгаан / нэмэлт тайлбар</label>
+                        <textarea data-preparation="changeReason" rows="2" placeholder="Өөрчлөлтийн шалтгаан, хүн хүчний нэмэлт хэрэгцээ болон бусад тайлбар" ${fieldDisabled} class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-amber-500 disabled:bg-slate-100">${escapeHtml(report.changeReason || '')}</textarea>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 pt-3">
+                    <span id="preparationSaveStatus" class="text-xs text-amber-800"></span>
+                    <button id="savePreparationBtn" onclick="saveTomorrowPreparation()" ${preparationLocked ? 'disabled' : ''} class="text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>Бэлтгэл хадгалах</span>
+                    </button>
+                </div>
+            `;
+
+            clearTimeout(preparationLockTimeout);
+            if (!preparationLocked) {
+                const now = new Date();
+                const deadline = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 30, 0, 0);
+                preparationLockTimeout = setTimeout(() => {
+                    if (modalPreparationTargetDate !== targetDate) return;
+                    document.querySelectorAll('#tomorrowPreparation [data-preparation]').forEach(input => {
+                        input.disabled = true;
+                    });
+                    const saveButton = document.getElementById('savePreparationBtn');
+                    if (saveButton) saveButton.disabled = true;
+                    const status = document.getElementById('preparationSaveStatus');
+                    if (status) {
+                        status.textContent = 'Оруулах хугацаа дууссан. Зөвхөн харах горим.';
+                        status.className = 'text-xs text-red-700';
+                    }
+                }, deadline.getTime() - now.getTime());
+            }
+        }
+
+        function toggleAlternativeWorkFields() {
+            const container = document.getElementById('alternativeWorkFields');
+            if (!container) return;
+            const locationInput = container.querySelector('[data-preparation="alternativeLocation"]');
+            const hasAlternativeWork = Array.from(document.querySelectorAll('#tomorrowPreparation [data-preparation="brigadeFollowsPlan"]'))
+                .some(select => select.value === 'no');
+            container.classList.toggle('hidden', !hasAlternativeWork);
+            locationInput.required = hasAlternativeWork;
+        }
+
+        function toggleTetraStationFields(tetraRadio) {
+            const container = document.getElementById('tetraStationFields');
+            const stationSelect = container.querySelector('[data-preparation="tetraStationIds"]');
+            const stationRequired = tetraRadio === 'yes';
+            container.classList.toggle('hidden', !stationRequired);
+            stationSelect.disabled = !stationRequired || isPreparationLocked(modalPreparationTargetDate, currentModalDate);
+            stationSelect.required = stationRequired;
+            if (!stationRequired) {
+                Array.from(stationSelect.options).forEach(option => { option.selected = false; });
+                stationSelect.dataset.previousSelection = '[]';
+                if (modalPreparationDraft) {
+                    modalPreparationDraft.tetraStationId = '';
+                    modalPreparationDraft.tetraStationNumber = '';
+                    modalPreparationDraft.tetraStationIds = [];
+                }
+            }
+        }
+
+        function updateTetraStationSelection(stationSelect) {
+            let selectedIds = Array.from(stationSelect.selectedOptions, option => option.value);
+            const previousIds = JSON.parse(stationSelect.dataset.previousSelection || '[]');
+            if (selectedIds.includes('none') && selectedIds.length > 1) {
+                const newlySelectedId = selectedIds.find(id => !previousIds.includes(id));
+                const keepNone = newlySelectedId === 'none';
+                Array.from(stationSelect.options).forEach(option => {
+                    option.selected = keepNone ? option.value === 'none' : option.value !== 'none' && selectedIds.includes(option.value);
+                });
+                selectedIds = Array.from(stationSelect.selectedOptions, option => option.value);
+            }
+            if (selectedIds.length > 5) {
+                const newlySelectedId = selectedIds.find(id => !previousIds.includes(id));
+                const optionToRemove = Array.from(stationSelect.options).find(option =>
+                    option.value === (newlySelectedId || selectedIds[5])
+                );
+                if (optionToRemove) optionToRemove.selected = false;
+                alert('Хамгийн ихдээ 5 тетра станц сонгоно уу.');
+            }
+
+            const updatedIds = Array.from(stationSelect.selectedOptions, option => option.value);
+            stationSelect.dataset.previousSelection = JSON.stringify(updatedIds);
+            if (modalPreparationDraft) {
+                modalPreparationDraft.tetraStationIds = updatedIds;
+                modalPreparationDraft.tetraStationId = updatedIds[0] || '';
+                modalPreparationDraft.tetraStationNumber = '';
+            }
+            const status = document.getElementById('tetraStationSelectionStatus');
+            if (status) status.textContent = updatedIds.includes('none') ? 'Тетра станц байхгүй' : `Сонгосон: ${updatedIds.length}/5`;
+        }
+
+        function getTetraStationDescription(stationId, legacyStationNumber = '') {
+            const stationIds = Array.isArray(stationId) ? stationId : stationId ? [stationId] : [];
+            if (stationIds.includes('none')) return 'Тетра станц байхгүй';
+            if (!stationIds.length && legacyStationNumber) {
+                for (const group of TETRA_STATION_GROUPS) {
+                    const stationIndex = group.stations.findIndex(station => station.number === legacyStationNumber);
+                    if (stationIndex >= 0) {
+                        stationIds.push(`${group.section}_${stationIndex}`);
+                        break;
+                    }
+                }
+            }
+
+            const descriptions = stationIds.map(id => {
+                for (const group of TETRA_STATION_GROUPS) {
+                    const stationIndex = group.stations.findIndex((station, index) =>
+                        `${group.section}_${index}` === id
+                    );
+                    if (stationIndex >= 0) {
+                        const station = group.stations[stationIndex];
+                        return `${group.section} · ${group.location} · ${station.affiliation} · ${station.number}`;
+                    }
+                }
+                return '';
+            }).filter(Boolean);
+            return descriptions.join('; ');
+        }
+
+        function getProtectionMeasures(value) {
+            return Array.isArray(value)
+                ? value.filter(measure => PROTECTION_MEASURES.includes(measure))
+                : [];
+        }
+
+        function formatProtectionMeasures(value) {
+            const measures = getProtectionMeasures(value);
+            if (measures.length) return measures.map(escapeHtml).join(', ');
+            if (value === 'yes') return 'Өмнөх хариулт: Тийм (төрөл тодорхойгүй)';
+            if (value === 'no') return 'Өмнөх хариулт: Үгүй (төрөл тодорхойгүй)';
+            return 'Сонгоогүй';
+        }
+
+        function syncModalInputsToState() {
+            document.querySelectorAll('#modalTaskList [data-field]').forEach(input => {
+                const index = Number(input.getAttribute('data-index'));
+                const field = input.getAttribute('data-field');
+                if (modalTaskDrafts[index]) {
+                    modalTaskDrafts[index][field] = input.value;
+                }
+            });
+
+            document.querySelectorAll('#tomorrowPreparation [data-preparation]').forEach(input => {
+                if (modalPreparationDraft) {
+                    const field = input.getAttribute('data-preparation');
+                    if (field === 'brigadeFollowsPlan') {
+                        modalPreparationDraft.brigadeFollowsPlan = modalPreparationDraft.brigadeFollowsPlan || {};
+                        modalPreparationDraft.brigadeFollowsPlan[input.getAttribute('data-brigade')] = input.value;
+                    } else if (['brigadeCount', 'trackWorkerCount', 'signalmanCount'].includes(field)) {
+                        modalPreparationDraft[field] = input.value === '' ? '' : Number(input.value);
+                    } else {
+                        modalPreparationDraft[field] = input.multiple
+                            ? Array.from(input.selectedOptions, option => option.value)
+                            : input.value;
+                    }
+                }
+            });
+            syncActualWorkInputs();
+        }
+
+        function addNewTaskRow() {
+            if (isPlanLocked(currentModalDate)) return;
+            syncModalInputsToState();
+            modalTaskDrafts.push({
+                id: 'task_' + Date.now(),
+                brigade: '1-р тасаг',
+                location: '',
+                taskName: '',
+                manpower: 5,
+                signalman: '',
+                status: 'Uncompleted',
+                actualManpower: 5,
+                executionNote: ''
+            });
+
+            renderModalTaskRows(currentModalDate, isPlanLocked(currentModalDate), false);
+            updateExecutionSaveButton();
+            lucide.createIcons();
+        }
+
+        function removeTaskRow(index) {
+            if (isPlanLocked(currentModalDate)) return;
+            syncModalInputsToState();
+            if (modalTaskDrafts[index]) {
+                modalTaskDrafts.splice(index, 1);
+                renderModalTaskRows(currentModalDate, isPlanLocked(currentModalDate), false);
+                updateExecutionSaveButton();
+                lucide.createIcons();
+            }
+        }
+
+        async function saveModalPlan() {
+            if (!currentUser || !currentModalDate) {
+                setModalSaveStatus('planSaveStatus', 'Хадгалах өдөр эсвэл хэсэг сонгогдоогүй байна.', 'text-xs text-red-700');
+                return;
+            }
+            if (isPlanLocked(currentModalDate)) {
+                setModalSaveStatus('planSaveStatus', 'Төлөвлөгөө түгжээтэй байна. Засварлахын тулд код оруулна уу.', 'text-xs text-red-700');
+                return;
+            }
+            syncModalInputsToState();
+            const planKey = `${currentUser.id}_${currentModalDate}`;
+            const savedTasks = db.plans[planKey] || [];
+            const previousPlan = db.plans[planKey];
+            const updatedTasks = modalTaskDrafts.map(draft => {
+                const previousIndex = modalPersistedTaskIds.indexOf(draft.id);
+                const previousTask = previousIndex >= 0 ? savedTasks[previousIndex] : null;
+                return {
+                    ...(previousTask || {}),
+                    id: previousTask?.id || draft.id,
+                    brigade: draft.brigade,
+                    location: draft.location,
+                    taskName: draft.taskName,
+                    manpower: draft.manpower,
+                    signalman: draft.signalman,
+                    status: previousTask?.status || draft.status || 'Uncompleted',
+                    actualManpower: previousTask?.actualManpower ?? draft.actualManpower ?? draft.manpower ?? 0,
+                    executionNote: previousTask?.executionNote ?? draft.executionNote ?? ''
+                };
+            });
+            db.plans[planKey] = updatedTasks;
+            try {
+                await saveDatabase();
+            } catch (error) {
+                console.error('Failed to save section plan', error);
+                if (previousPlan) {
+                    db.plans[planKey] = previousPlan;
+                } else {
+                    delete db.plans[planKey];
+                }
+                setModalSaveStatus('planSaveStatus', getDatabaseSaveErrorMessage(error), 'text-xs text-red-700');
+                return;
+            }
+
+            modalPersistedTaskIds = updatedTasks.map((task, index) => task.id || `legacy_${index}`);
+            modalTaskDrafts = updatedTasks.map((task, index) => ({
+                ...task,
+                id: modalPersistedTaskIds[index]
+            }));
+            updateExecutionSaveButton();
+            setModalSaveStatus('planSaveStatus', 'Төлөвлөгөө хадгалагдлаа.', 'text-xs text-emerald-700');
+            loadSectionPortal();
+        }
+
+        function getDatabaseSaveErrorMessage(error) {
+            const detail = error?.message || 'тодорхойгүй холболтын алдаа';
+            return `Supabase-д холбогдож/хадгалж чадсангүй: ${detail}. Project URL, anon key, хүснэгт болон RLS бодлогыг шалгана уу.`;
+        }
+
+        async function saveModalExecution() {
+            if (!currentUser || !currentModalDate) {
+                setModalSaveStatus('executionSaveStatus', 'Гүйцэтгэл хадгалах өдөр эсвэл хэсэг сонгогдоогүй байна.', 'text-xs text-red-700');
+                return;
+            }
+            if (currentUser.role !== 'section' || isExecutionLocked(currentModalDate)) {
+                setModalSaveStatus('executionSaveStatus', 'Гүйцэтгэлийг зөвхөн тухайн өдөр оруулж, засварлах боломжтой.', 'text-xs text-red-700');
+                document.getElementById('saveExecutionBtn').disabled = true;
+                return;
+            }
+
+            syncModalInputsToState();
+            const planKey = `${currentUser.id}_${currentModalDate}`;
+            const savedTasks = db.plans[planKey] || [];
+            const previousTasks = savedTasks.map(task => ({ ...task }));
+            const previousPlan = db.plans[planKey];
+            const previousActualWork = db.actualWorkReports[planKey];
+            const executionFields = ['status', 'actualManpower', 'executionNote'];
+            if (modalActualWorkDrafts.length > 10) {
+                alert('Өдөрт хамгийн ихдээ 10 хийсэн ажил бүртгэнэ.');
+                return;
+            }
+            const invalidActualWork = modalActualWorkDrafts.find(entry =>
+                !String(entry.location || '').trim() ||
+                !ACTUAL_WORK_TYPES.includes(entry.workType) ||
+                !Number.isFinite(Number(entry.quantity)) ||
+                Number(entry.quantity) <= 0
+            );
+            if (invalidActualWork) {
+                alert('Хийсэн ажил бүрийн байршил, ажлын нэр болон 0-ээс их хэмжээг оруулна уу.');
+                return;
+            }
+
+            let updatedCount = 0;
+            modalTaskDrafts.forEach(draft => {
+                const savedIndex = modalPersistedTaskIds.indexOf(draft.id);
+                if (savedIndex < 0 || !savedTasks[savedIndex]) return;
+                executionFields.forEach(field => {
+                    savedTasks[savedIndex][field] = draft[field];
+                });
+                updatedCount++;
+            });
+
+            if (!updatedCount && !modalActualWorkDrafts.length && !previousActualWork?.length) {
+                alert('Гүйцэтгэл хадгалахын өмнө төлөвлөгөөг хадгална уу.');
+                return;
+            }
+
+            db.actualWorkReports[planKey] = modalActualWorkDrafts.map((entry, index) => ({
+                id: entry.id || modalActualWorkPersistedIds[index] || `actual_${Date.now()}_${index}`,
+                location: String(entry.location).trim(),
+                workType: entry.workType,
+                quantity: Number(entry.quantity)
+            }));
+
+            try {
+                await saveDatabase();
+                modalActualWorkPersistedIds = db.actualWorkReports[planKey].map(entry => entry.id);
+                modalActualWorkDrafts = db.actualWorkReports[planKey].map(entry => ({ ...entry }));
+                setModalSaveStatus('executionSaveStatus', 'Гүйцэтгэл хадгалагдлаа.', 'text-xs text-emerald-700');
+            } catch (error) {
+                console.error('Failed to save section execution', error);
+                if (previousPlan) {
+                    db.plans[planKey] = previousTasks;
+                } else {
+                    delete db.plans[planKey];
+                }
+                if (previousActualWork) {
+                    db.actualWorkReports[planKey] = previousActualWork;
+                } else {
+                    delete db.actualWorkReports[planKey];
+                }
+                setModalSaveStatus('executionSaveStatus', getDatabaseSaveErrorMessage(error), 'text-xs text-red-700');
+            }
+            loadSectionPortal();
+            if (activeSectionTab === 'dashboard') renderSectionCharts();
+        }
+
+        async function saveTomorrowPreparation() {
+            if (!modalPreparationDraft || isPreparationLocked(modalPreparationTargetDate, currentModalDate)) {
+                setModalSaveStatus('preparationSaveStatus', 'Оруулах хугацаа 23:30-д дууссан. Зөвхөн харах горим.', 'text-xs text-red-700');
+                return;
+            }
+            syncModalInputsToState();
+            if (modalPreparationDraft.tetraRadio === 'yes' && !modalPreparationDraft.tetraStationIds?.length) {
+                alert('Тетра станц ажилд гаргах бол харьяалал, дугаараас сонгоно уу.');
+                return;
+            }
+            if (modalPreparationDraft.tetraRadio === 'yes' && modalPreparationDraft.tetraStationIds.length > 5) {
+                alert('Хамгийн ихдээ 5 тетра станц сонгоно уу.');
+                return;
+            }
+            if (!getProtectionMeasures(modalPreparationDraft.protection).length) {
+                alert('Хорио, хамгаалалтын төрлөөс дор хаяж нэгийг сонгоно уу.');
+                return;
+            }
+            const manpowerCounts = [
+                ['brigadeCount', 'Бригадын'],
+                ['trackWorkerCount', 'Замчны'],
+                ['signalmanCount', 'Дохиочны']
+            ];
+            const invalidManpowerCount = manpowerCounts.find(([field]) =>
+                !Number.isInteger(modalPreparationDraft[field]) || modalPreparationDraft[field] < 0
+            );
+            if (invalidManpowerCount) {
+                alert(`${invalidManpowerCount[1]} тоог 0 буюу түүнээс дээш бүхэл тоогоор оруулна уу.`);
+                return;
+            }
+            const plannedTasks = db.plans[`${currentUser.id}_${modalPreparationTargetDate}`] || [];
+            const plannedBrigades = getPlannedBrigadeNames(plannedTasks);
+            const brigadeStatuses = modalPreparationDraft.brigadeFollowsPlan || {};
+            if (plannedBrigades.some(brigade => !['yes', 'no'].includes(brigadeStatuses[brigade]))) {
+                alert('Төлөвлөгөөт бригад бүрийн төлөвлөгөөний дагуу ажиллах эсэхийг сонгоно уу.');
+                return;
+            }
+            const hasAlternativeWork = plannedBrigades.some(brigade => brigadeStatuses[brigade] === 'no');
+            if (hasAlternativeWork && !String(modalPreparationDraft.alternativeLocation || '').trim()) {
+                alert('Төлөвлөгөөний бус ажилд байршлыг заавал оруулна уу.');
+                return;
+            }
+            modalPreparationDraft.followsPlan = hasAlternativeWork ? 'no' : 'yes';
+
+            const preparationKey = `${currentUser.id}_${modalPreparationTargetDate}`;
+            const previousPreparation = db.preparations[preparationKey];
+            db.preparations[preparationKey] = {
+                ...modalPreparationDraft,
+                reportedOn: simulatedDate,
+                reportedAt: new Date().toISOString(),
+                reportedBy: currentUser.name
+            };
+            try {
+                await saveDatabase();
+                setModalSaveStatus('preparationSaveStatus', 'Ажлын бэлтгэл хадгалагдлаа.', 'text-xs text-emerald-700');
+            } catch (error) {
+                console.error('Failed to save tomorrow preparation', error);
+                if (previousPreparation) {
+                    db.preparations[preparationKey] = previousPreparation;
+                } else {
+                    delete db.preparations[preparationKey];
+                }
+                setModalSaveStatus('preparationSaveStatus', getDatabaseSaveErrorMessage(error), 'text-xs text-red-700');
+            }
+        }
+
+        function setModalSaveStatus(elementId, message, className) {
+            const status = document.getElementById(elementId);
+            status.textContent = message;
+            status.className = className;
+        }
+
+
+        // ==========================================
+        // 2. ИНЖЕНЕРҮҮДИЙН ЛОГИК (ENGINEER PORTAL)
+        // ==========================================
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
+        }
+
+        function setEngineerViewMode() {
+            const isMonthView = document.getElementById('engineerViewMode').value === 'month';
+            document.getElementById('engineerFilterDate').classList.toggle('hidden', isMonthView);
+            document.getElementById('engineerFilterMonth').classList.toggle('hidden', !isMonthView);
+            loadEngineerData();
+        }
+
+        function renderEngineerTaskCards(tasks) {
+            return tasks.map((task, index) => {
+                const executionStatuses = {
+                    Completed: { label: 'Биелсэн (100%)', style: 'bg-emerald-100 text-emerald-800' },
+                    Partial: { label: 'Хэсэгчлэн биелсэн (50-90%)', style: 'bg-amber-100 text-amber-800' },
+                    Uncompleted: { label: 'Хийгдээгүй (0%)', style: 'bg-rose-100 text-rose-800' }
+                };
+                const status = Object.prototype.hasOwnProperty.call(executionStatuses, task.status)
+                    ? executionStatuses[task.status]
+                    : { label: 'Төлөв оруулаагүй', style: 'bg-slate-100 text-slate-600' };
+                const actualCount = task.actualManpower !== undefined && task.actualManpower !== null
+                    ? `${escapeHtml(task.actualManpower)} хүн`
+                    : 'Оруулаагүй';
+
+                return `
+                    <article class="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <span class="font-bold text-sm text-slate-800">Ажил #${index + 1}</span>
+                            <span class="text-xs px-2 py-1 rounded-full font-semibold ${status.style}">${status.label}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                            <div><span class="text-slate-400">Гүйцэтгэх ажил:</span><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(task.taskName || 'Оруулаагүй')}</p></div>
+                            <div><span class="text-slate-400">Тасаг / Бригад:</span><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(task.brigade || 'Оруулаагүй')}</p></div>
+                            <div><span class="text-slate-400">Байршил:</span><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(task.location || 'Оруулаагүй')}</p></div>
+                            <div><span class="text-slate-400">Төлөвлөсөн хүн хүч:</span><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(task.manpower ?? 0)} хүн</p></div>
+                            <div><span class="text-slate-400">Дохиочин:</span><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(task.signalman || 'Оруулаагүй')}</p></div>
+                            <div><span class="text-slate-400">Бодит оролцсон хүн хүч:</span><p class="font-semibold text-slate-800 mt-0.5">${actualCount}</p></div>
+                        </div>
+                        <div class="text-xs">
+                            <span class="text-slate-400">Гүйцэтгэлийн тайлбар:</span>
+                            <p class="text-slate-700 mt-0.5 whitespace-pre-wrap">${escapeHtml(task.executionNote || 'Тайлбар оруулаагүй')}</p>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderEngineerPreparationCard(preparation, plannedTasks, dateStr) {
+            const answer = value => value === 'yes' ? 'Тийм' : value === 'no' ? 'Үгүй' : 'Оруулаагүй';
+            const brigadeFollowPlan = getPlannedBrigadeNames(plannedTasks).map(brigade => `
+                <div class="flex items-center justify-between gap-2 rounded border border-slate-200 bg-white px-2 py-1">
+                    <span>${escapeHtml(brigade)}</span>
+                    <b>${answer(getBrigadePlanStatus(preparation, brigade))}</b>
+                </div>
+            `).join('');
+            const plannedWork = plannedTasks.length
+                ? `<div class="space-y-2">${plannedTasks.map((task, index) => `
+                    <div class="rounded-lg border border-slate-200 bg-white p-3">
+                        <div class="font-semibold text-slate-800">Ажил #${index + 1}: ${escapeHtml(task.taskName || 'Ажлын нэр оруулаагүй')}</div>
+                        <div class="mt-1 text-slate-600">${escapeHtml(task.brigade || 'Бригад тодорхойгүй')} · ${escapeHtml(task.location || 'Байршил оруулаагүй')} · ${escapeHtml(task.manpower ?? 0)} хүн</div>
+                        <div class="mt-1 text-slate-500">Төлөвлөсөн дохиочин: ${escapeHtml(task.signalman || 'Оруулаагүй')}</div>
+                    </div>
+                `).join('')}</div>`
+                : '<p class="text-slate-500">Төлөвлөгөөт ажил бүртгэгдээгүй.</p>';
+
+            if (!preparation) {
+                return `
+                    <section class="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2 text-xs">
+                        <h4 class="font-bold text-amber-950">Тухайн өдрийн ажлын бэлтгэл · ${escapeHtml(dateStr)}</h4>
+                        ${plannedWork}
+                        <p class="text-amber-800">Хэсгээс тухайн өдрийн ажлын бэлтгэлийн мэдээлэл ирүүлээгүй байна.</p>
+                    </section>
+                `;
+            }
+
+            return `
+                <section class="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-bold text-amber-950">Тухайн өдрийн ажлын бэлтгэл · ${escapeHtml(dateStr)}</h4>
+                        <span class="text-[10px] text-amber-800">Илгээсэн: ${escapeHtml(preparation.reportedOn || 'Тодорхойгүй')} · ${escapeHtml(preparation.reportedBy || 'Хэсэг')}</span>
+                    </div>
+                    <div>
+                        <div class="mb-2 font-semibold text-slate-700">Төлөвлөгөөт ажил</div>
+                        ${plannedWork}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="sm:col-span-2"><span class="text-slate-500">Бригад тус бүрийн төлөвлөгөөний дагуу эсэх:</span><div class="mt-1 space-y-1">${brigadeFollowPlan || `<b>${answer(preparation.followsPlan)}</b>`}</div></div>
+                        <div><span class="text-slate-500">Үзэгдэх орчин:</span> <b>${preparation.visibility === 'normal' ? 'Хэвийн' : preparation.visibility === 'limited' ? 'Хязгаарлагдмал' : 'Оруулаагүй'}</b></div>
+                        <div><span class="text-slate-500">Замчин / дохиочин:</span> <b>${escapeHtml(preparation.signalman || 'Оруулаагүй')}</b></div>
+                        <div class="sm:col-span-2"><span class="text-slate-500">Ажиллах хүн хүч:</span> <b>${formatManpowerCounts(preparation)}</b></div>
+                        <div><span class="text-slate-500">Нэмэлт дохиочин:</span> <b>${answer(preparation.additionalSignalman)}${preparation.additionalSignalmanName ? ` · ${escapeHtml(preparation.additionalSignalmanName)}` : ''}</b></div>
+                        <div><span class="text-slate-500">Тетра станц:</span> <b>${answer(preparation.tetraRadio)}${preparation.tetraRadio === 'yes' ? ` · ${escapeHtml(getTetraStationDescription(preparation.tetraStationIds || preparation.tetraStationId, preparation.tetraStationNumber) || 'Дугаар сонгоогүй')}` : ''}</b></div>
+                        <div><span class="text-slate-500">Хорио, хамгаалалтын төрөл:</span> <b>${formatProtectionMeasures(preparation.protection)}</b></div>
+                        <div><span class="text-slate-500">Өөр байршил:</span> <b>${escapeHtml(preparation.alternativeLocation || 'Байхгүй')}</b></div>
+                        <div class="sm:col-span-2"><span class="text-slate-500">Төлөвлөгөөний бус ажил:</span> <b>${escapeHtml(preparation.alternativeTask || 'Байхгүй')}</b></div>
+                    </div>
+                    <div class="whitespace-pre-wrap"><span class="text-slate-500">Өөрчлөлтийн шалтгаан / тайлбар:</span> ${escapeHtml(preparation.changeReason || 'Тайлбар оруулаагүй')}</div>
+                </section>
+            `;
+        }
+
+        function renderEngineerPreparationOverview(dateStr) {
+            const rows = SECTION_GROUPS.map(group => `
+                <tr class="bg-sky-100 text-sky-900">
+                    <th colspan="12" class="border border-slate-400 px-3 py-2 text-left font-bold">${group.name} <span class="font-normal">(${group.sections.length})</span></th>
+                </tr>
+                ${group.sections.map(section => {
+                const preparation = db.preparations[`${section.id}_${dateStr}`];
+                const tasks = db.plans[`${section.id}_${dateStr}`] || [];
+                const plannedBrigades = getPlannedBrigadeNames(tasks);
+                const hasAlternativeWork = hasBrigadeNotFollowingPlan(preparation, tasks);
+                const work = tasks.length
+                    ? `<div class="space-y-2">${tasks.map(task => `
+                            <div class="rounded-md border border-sky-100 bg-sky-50 px-2 py-1.5 text-left">
+                                <span class="inline-flex rounded-full bg-sky-200 px-2 py-0.5 text-[10px] font-bold text-sky-900">${escapeHtml(task.brigade || 'Тасаг заагаагүй')}</span>
+                                <div class="mt-1">${escapeHtml(task.taskName || 'Ажил оруулаагүй')}${task.location ? ` · ${escapeHtml(task.location)}` : ''}</div>
+                            </div>
+                        `).join('')}</div>`
+                    : preparation?.alternativeTask
+                        ? escapeHtml(preparation.alternativeTask)
+                        : 'Төлөвлөгөөт ажил оруулаагүй';
+                const answerBadge = value => {
+                    if (value === 'yes') {
+                        return '<span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Тийм</span>';
+                    }
+                    if (value === 'no') {
+                        return '<span class="inline-flex rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-800">Үгүй</span>';
+                    }
+                    return '<span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Мэдээлэлгүй</span>';
+                };
+                const visibility = preparation?.visibility === 'normal'
+                    ? 'Хэвийн'
+                    : preparation?.visibility === 'limited' ? 'Хязгаарлагдмал' : 'Мэдээлэлгүй';
+                const followsPlan = preparation
+                    ? plannedBrigades.length
+                        ? `<div class="space-y-1">${plannedBrigades.map(brigade => `
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold">${escapeHtml(brigade)}</span>
+                                ${answerBadge(getBrigadePlanStatus(preparation, brigade))}
+                            </div>
+                        `).join('')}</div>`
+                        : answerBadge(preparation.followsPlan)
+                    : '<span class="text-slate-400">Мэдээлэл ирүүлээгүй</span>';
+                const signalman = preparation ? escapeHtml(preparation.signalman || 'Дохиочин оруулаагүй') : 'Мэдээлэл ирүүлээгүй';
+                const additionalSignalman = preparation
+                    ? `${answerBadge(preparation.additionalSignalman)}${preparation.additionalSignalman === 'yes' ? `<br>${escapeHtml(preparation.additionalSignalmanName || 'Нэр оруулаагүй')}` : ''}`
+                    : 'Мэдээлэл ирүүлээгүй';
+                const manpower = formatManpowerCounts(preparation);
+                const protection = preparation ? formatProtectionMeasures(preparation.protection) : 'Мэдээлэл ирүүлээгүй';
+                const radio = preparation
+                    ? `${answerBadge(preparation.tetraRadio)}${preparation.tetraRadio === 'yes' ? `<br><span class="text-slate-600">${escapeHtml(getTetraStationDescription(preparation.tetraStationIds || preparation.tetraStationId, preparation.tetraStationNumber) || 'Дугаар сонгоогүй')}</span>` : ''}`
+                    : 'Мэдээлэл ирүүлээгүй';
+                const alternative = hasAlternativeWork
+                    ? `${escapeHtml(preparation.alternativeLocation || 'Байршил оруулаагүй')}${preparation.alternativeTask ? `<br>${escapeHtml(preparation.alternativeTask)}` : ''}`
+                    : '—';
+                const reason = preparation?.changeReason || '—';
+                const reportedAt = preparation?.reportedAt
+                    ? new Date(preparation.reportedAt).toLocaleString('mn-MN', { dateStyle: 'short', timeStyle: 'short' })
+                    : preparation?.reportedOn || '';
+                const reportedOn = reportedAt
+                    ? `<span class="block text-[10px] text-slate-400">Илгээсэн: ${escapeHtml(reportedAt)}</span>`
+                    : '';
+                const rowStyle = hasAlternativeWork
+                    ? 'bg-rose-50 text-rose-950 border-l-4 border-l-rose-500'
+                    : preparation ? 'bg-white' : 'bg-slate-50 text-slate-500';
+                const followsPlanStyle = hasAlternativeWork ? 'bg-rose-100' : '';
+
+                return `
+                    <tr class="${rowStyle}">
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(dateStr)}${reportedOn}</td>
+                        <td class="border border-slate-300 px-3 py-2 font-semibold whitespace-nowrap">${escapeHtml(section.name)}</td>
+                        <td class="border border-slate-300 px-3 py-2 min-w-48">${work}</td>
+                        <td class="border border-slate-300 px-3 py-2 ${followsPlanStyle}">${followsPlan}</td>
+                        <td class="border border-slate-300 px-3 py-2">${alternative}</td>
+                        <td class="border border-slate-300 px-3 py-2">${visibility === 'Хязгаарлагдмал' ? '<span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Хязгаарлагдмал</span>' : escapeHtml(visibility)}</td>
+                        <td class="border border-slate-300 px-3 py-2">${signalman}</td>
+                        <td class="border border-slate-300 px-3 py-2">${additionalSignalman}</td>
+                        <td class="border border-slate-300 px-3 py-2">${manpower}</td>
+                        <td class="border border-slate-300 px-3 py-2">${protection}</td>
+                        <td class="border border-slate-300 px-3 py-2">${radio}</td>
+                        <td class="border border-slate-300 px-3 py-2 min-w-48 whitespace-pre-wrap">${escapeHtml(reason)}</td>
+                    </tr>
+                `;
+                }).join('')}
+            `).join('');
+            const submittedCount = SECTIONS.filter(section => db.preparations[`${section.id}_${dateStr}`]).length;
+
+            return `
+                <section>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Маргаашийн ажлын нэгдсэн мэдээлэл · ${escapeHtml(dateStr)}</h3>
+                            <p class="text-xs text-slate-500 mt-1">Бүх хэсгийн төлөвлөгөө болон ирүүлсэн бэлтгэлийн асуумж.</p>
+                        </div>
+                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">${submittedCount} / ${SECTIONS.length} хэсэг мэдээлэл ирүүлсэн</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-lg border border-slate-300">
+                        <table class="w-full min-w-[1450px] border-collapse text-center text-xs text-slate-700">
+                            <thead class="bg-yellow-300 text-slate-900">
+                                <tr>
+                                    <th class="border border-slate-400 px-3 py-3">Огноо, цаг</th>
+                                    <th class="border border-slate-400 px-3 py-3">Хэсэг</th>
+                                    <th class="border border-slate-400 px-3 py-3">Төлөвлөгөөт ажил</th>
+                                    <th class="border border-slate-400 px-3 py-3">Төлөвлөгөөний дагуу эсэх</th>
+                                    <th class="border border-slate-400 px-3 py-3">Төлөвлөгөөний бус ажил / байршил</th>
+                                    <th class="border border-slate-400 px-3 py-3">Үзэгдэх орчин</th>
+                                    <th class="border border-slate-400 px-3 py-3">Дохиочин</th>
+                                    <th class="border border-slate-400 px-3 py-3">Нэмэлт дохиочин</th>
+                                    <th class="border border-slate-400 px-3 py-3">Ажиллах хүн хүчний тоо</th>
+                                    <th class="border border-slate-400 px-3 py-3">Хорио, хамгаалалт</th>
+                                    <th class="border border-slate-400 px-3 py-3">Тетра станц</th>
+                                    <th class="border border-slate-400 px-3 py-3">Ажил өөрчлөгдсөн шалтгаан</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </section>
+            `;
+        }
+
+        function loadEngineerData() {
+            document.getElementById('engineerTitleBadge').textContent = currentUser.name;
+            const viewMode = document.getElementById('engineerViewMode').value;
+            const filterDate = document.getElementById('engineerFilterDate').value || simulatedDate;
+            const filterMonth = document.getElementById('engineerFilterMonth').value || simulatedDate.substring(0, 7);
+            const listContainer = document.getElementById('engineerSectionList');
+            const preparationOverview = document.getElementById('engineerPreparationOverview');
+            preparationOverview.classList.toggle('hidden', viewMode !== 'day');
+            preparationOverview.innerHTML = viewMode === 'day' ? renderEngineerPreparationOverview(filterDate) : '';
+            listContainer.innerHTML = '';
+
+            SECTIONS.forEach(sec => {
+                const dayTasks = viewMode === 'day' ? (db.plans[`${sec.id}_${filterDate}`] || []) : [];
+                const dayPreparation = viewMode === 'day' ? db.preparations[`${sec.id}_${filterDate}`] : null;
+                const dayEval = viewMode === 'day' ? db.engineerEvals[`${sec.id}_${filterDate}`] : null;
+                const managerNoteMonth = viewMode === 'day' ? filterDate.substring(0, 7) : filterMonth;
+                const managerNote = db.managerApprovals[`${sec.id}_${managerNoteMonth}`];
+                const days = viewMode === 'month'
+                    ? Object.keys({ ...db.plans, ...db.engineerEvals, ...db.preparations })
+                        .filter(key => key.startsWith(`${sec.id}_${filterMonth}-`))
+                        .map(key => key.substring(`${sec.id}_`.length))
+                        .filter((date, index, dates) => dates.indexOf(date) === index)
+                        .sort()
+                        .map(date => ({
+                            date,
+                            tasks: db.plans[`${sec.id}_${date}`] || [],
+                            preparation: db.preparations[`${sec.id}_${date}`] || null,
+                            evaluation: db.engineerEvals[`${sec.id}_${date}`] || null
+                        }))
+                    : [{ date: filterDate, tasks: dayTasks, evaluation: dayEval }];
+                const tasks = days.flatMap(day => day.tasks);
+                const evaluations = days.filter(day => day.evaluation);
+
+                let totalManpower = tasks.reduce((sum, t) => sum + (parseInt(t.manpower) || 0), 0);
+                let actualManpower = tasks.reduce((sum, t) => sum + (parseInt(t.actualManpower) || 0), 0);
+                let completedTasks = tasks.filter(t => t.status === 'Completed').length;
+                const evalBadge = viewMode === 'day'
+                    ? (dayEval ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-800">Инженерийн сэтгэгдэл үлдээсэн</span>` : '')
+                    : (evaluations.length ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-800">${evaluations.length} өдрийн дүгнэлт</span>` : '');
+                const managerNoteBadge = managerNote
+                    ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold ${managerNote.acknowledged || managerNote.status === 'Approved' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-600'}">Удирдлага ${managerNote.acknowledged || managerNote.status === 'Approved' ? 'танилцсан' : 'тэмдэглэл үлдээсэн'}</span>`
+                    : '';
+                const managerNoteCard = managerNote ? `
+                    <div class="rounded-lg border border-purple-200 bg-purple-50 p-4 text-xs space-y-1">
+                        <div class="font-bold text-purple-900">Удирдлагын тэмдэглэл · ${escapeHtml(managerNote.managerName || 'Тодорхойгүй')} · ${escapeHtml(managerNote.date || '')}</div>
+                        <div class="text-purple-800"><b>Төлөв:</b> ${managerNote.acknowledged || managerNote.status === 'Approved' ? 'Танилцсан' : 'Танилцаагүй'}</div>
+                        <div class="whitespace-pre-wrap text-purple-800"><b>Сэтгэгдэл:</b> ${escapeHtml(managerNote.comment || 'Сэтгэгдэл үлдээгээгүй')}</div>
+                    </div>
+                ` : '';
+                const detailContent = viewMode === 'day'
+                    ? `${managerNoteCard}<section class="space-y-3"><h4 class="font-bold text-sm text-slate-800">Тухайн өдрийн ажлын гүйцэтгэл · ${escapeHtml(filterDate)}</h4>${dayTasks.length ? renderEngineerTaskCards(dayTasks) : `
+                        <div class="p-4 text-center text-sm text-slate-400 bg-white rounded-lg border border-slate-200">
+                            ${escapeHtml(filterDate)} өдөр төлөвлөгөө оруулаагүй байна.
+                        </div>
+                    `}</section>${renderEngineerPreparationCard(dayPreparation, dayTasks, filterDate)}`
+                    : `${managerNoteCard}${days.length ? days.map(day => {
+                        const dayCompleted = day.tasks.filter(task => task.status === 'Completed').length;
+                        const dayManpower = day.tasks.reduce((sum, task) => sum + (parseInt(task.manpower) || 0), 0);
+                        const evaluationBadge = day.evaluation
+                            ? '<span class="text-xs px-2 py-1 rounded-full font-semibold bg-indigo-100 text-indigo-800">Инженерийн сэтгэгдэл үлдээсэн</span>'
+                            : '<span class="text-xs text-slate-400">Дүгнэлт өгөөгүй</span>';
+                        return `
+                            <section class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="font-bold text-sm text-slate-800">${escapeHtml(day.date)}</h4>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                                        <span class="text-slate-500">${day.tasks.length} ажил · ${dayCompleted}/${day.tasks.length} биелсэн · ${dayManpower} төлөвлөсөн хүн</span>
+                                        ${evaluationBadge}
+                                    </div>
+                                </div>
+                                ${day.tasks.length ? renderEngineerTaskCards(day.tasks) : '<div class="p-3 text-xs text-slate-400 bg-white rounded-lg border border-slate-200">Энэ өдөр ажил төлөвлөөгүй.</div>'}
+                                ${renderEngineerPreparationCard(day.preparation, day.tasks, day.date)}
+                            </section>
+                        `;
+                    }).join('') : `
+                        <div class="p-4 text-center text-sm text-slate-400 bg-white rounded-lg border border-slate-200">
+                            ${escapeHtml(filterMonth)} сард төлөвлөгөө оруулаагүй байна.
+                        </div>
+                    `}`;
+
+                const row = document.createElement('div');
+                row.className = 'p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 transition';
+
+                row.innerHTML = `
+                    <div class="flex-1 space-y-3">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-slate-800">${sec.name}</span>
+                                    <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${tasks.length > 0 ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-500'}">
+                                        ${tasks.length} ажил төлөвлөгдсөн
+                                    </span>
+                                    ${evalBadge}
+                                    ${managerNoteBadge}
+                                </div>
+                                <p class="text-xs text-slate-500">Төлөвлөсөн хүн хүч: ${totalManpower} хүн | Бүртгэгдсэн бодит хүн хүч: ${actualManpower} хүн | Биелсэн ажил: ${completedTasks}/${tasks.length}</p>
+                            </div>
+
+                            <button type="button" onclick="toggleEngineerTasks(${sec.id})" aria-expanded="false" aria-controls="engineerTasksPanel${sec.id}" class="px-3 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition flex items-center space-x-1.5">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span id="engineerTasksToggleLabel${sec.id}">${viewMode === 'month' ? 'Сарын төлөвлөгөө, гүйцэтгэл харах' : 'Өдрийн төлөвлөгөө, гүйцэтгэл харах'}</span>
+                            </button>
+                        </div>
+
+                        <div id="engineerTasksPanel${sec.id}" class="hidden space-y-4 border-t border-slate-200 pt-3">
+                            ${detailContent}
+                        </div>
+                    </div>
+
+                    ${viewMode === 'day' ? `
+                        <div class="flex items-center space-x-3 md:pl-4">
+                            <button onclick="openEngineerModal(${sec.id}, '${sec.name}', '${filterDate}')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                <span>${dayEval ? 'Үнэлгээ засах' : 'Үнэлгээ & Дүгнэлт өгөх'}</span>
+                            </button>
+                        </div>
+                    ` : ''}
+                `;
+                listContainer.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function toggleEngineerTasks(sectionId) {
+            const panel = document.getElementById(`engineerTasksPanel${sectionId}`);
+            const label = document.getElementById(`engineerTasksToggleLabel${sectionId}`);
+            const button = label.closest('button');
+            const isExpanded = panel.classList.toggle('hidden') === false;
+
+            button.setAttribute('aria-expanded', String(isExpanded));
+            const isMonthView = document.getElementById('engineerViewMode').value === 'month';
+            label.textContent = isExpanded
+                ? 'Дэлгэрэнгүйг хаах'
+                : `${isMonthView ? 'Сарын' : 'Өдрийн'} төлөвлөгөө, гүйцэтгэл харах`;
+            button.querySelector('i').setAttribute('data-lucide', isExpanded ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        }
+
+        function openEngineerModal(sectionId, sectionName, dateStr) {
+            document.getElementById('engEvalSectionId').value = sectionId;
+            document.getElementById('engEvalDate').value = dateStr;
+            document.getElementById('engModalTitle').textContent = `${sectionName} - ${dateStr} Дүгнэлт`;
+
+            const evalKey = `${sectionId}_${dateStr}`;
+            const evalData = db.engineerEvals[evalKey];
+
+            document.getElementById('engComment').value = evalData?.comment || '';
+
+            document.getElementById('engineerModal').classList.remove('hidden');
+        }
+
+        function closeEngineerModal() {
+            document.getElementById('engineerModal').classList.add('hidden');
+        }
+
+        async function saveEngineerEvaluation(e) {
+            e.preventDefault();
+            const sectionId = document.getElementById('engEvalSectionId').value;
+            const dateStr = document.getElementById('engEvalDate').value;
+            const evalKey = `${sectionId}_${dateStr}`;
+            const previousEvaluation = db.engineerEvals[evalKey];
+
+            db.engineerEvals[evalKey] = {
+                engineerId: currentUser.id,
+                engineerName: currentUser.name,
+                date: dateStr,
+                comment: document.getElementById('engComment').value
+            };
+
+            try {
+                await saveDatabase();
+                closeEngineerModal();
+                loadEngineerData();
+            } catch (error) {
+                console.error('Failed to save engineer evaluation', error);
+                if (previousEvaluation) {
+                    db.engineerEvals[evalKey] = previousEvaluation;
+                } else {
+                    delete db.engineerEvals[evalKey];
+                }
+                alert(getDatabaseSaveErrorMessage(error));
+            }
+        }
+
+
+        // ==========================================
+        // 3. УДИРДЛАГУУДЫН ЛОГИК (MANAGER PORTAL)
+        // ==========================================
+        let mgrChart1 = null;
+        let mgrExecutionStatusChart = null;
+
+        function loadManagerDashboard() {
+            document.getElementById('managerTitleBadge').textContent = currentUser.name;
+            const monthStr = document.getElementById('managerFilterMonth').value || simulatedDate.substring(0, 7);
+
+            let totalTasks = 0;
+            let completedTasks = 0;
+            let totalManpower = 0;
+            let approvedSectionsCount = 0;
+
+            let sectionPerfData = [];
+            SECTIONS.forEach(sec => {
+                let secTasks = 0;
+                let secCompleted = 0;
+
+                Object.keys(db.plans).forEach(key => {
+                    if (key.startsWith(`${sec.id}_${monthStr}`)) {
+                        db.plans[key].forEach(t => {
+                            secTasks++;
+                            totalTasks++;
+                            totalManpower += (parseInt(t.manpower) || 0);
+                            if (t.status === 'Completed') {
+                                secCompleted++;
+                                completedTasks++;
+                            }
+                        });
+                    }
+                });
+
+                const rate = secTasks > 0 ? Math.round((secCompleted / secTasks) * 100) : 0;
+                sectionPerfData.push(rate);
+
+                // Check approvals
+                const managerNote = db.managerApprovals[`${sec.id}_${monthStr}`];
+                if (managerNote?.acknowledged || managerNote?.status === 'Approved') {
+                    approvedSectionsCount++;
+                }
+
+            });
+
+            document.getElementById('mgrTotalTasks').textContent = totalTasks;
+            document.getElementById('mgrAvgExecution').textContent = totalTasks > 0 ? `${Math.round((completedTasks / totalTasks) * 100)}%` : '0%';
+            document.getElementById('mgrTotalManpower').textContent = totalManpower;
+            document.getElementById('mgrApprovedSections').textContent = `${approvedSectionsCount} / 25`;
+
+            renderManagerCharts(sectionPerfData);
+            renderManagerExecutionOverview(monthStr);
+            renderManagerUnplannedWorkSummary(monthStr);
+            renderManagerApprovalTable(monthStr);
+            lucide.createIcons();
+        }
+
+        function renderManagerExecutionOverview(monthStr) {
+            const sectionStats = SECTIONS.map(section => ({
+                section,
+                total: 0,
+                completed: 0,
+                partial: 0,
+                uncompleted: 0,
+                followsPlan: 0,
+                notFollowingPlan: 0,
+                unknownPlan: 0
+            }));
+
+            sectionStats.forEach(stats => {
+                const planPrefix = `${stats.section.id}_${monthStr}-`;
+                Object.keys(db.plans).filter(key => key.startsWith(planPrefix)).forEach(key => {
+                    (db.plans[key] || []).forEach(task => {
+                        stats.total++;
+                        if (task.status === 'Completed') stats.completed++;
+                        else if (task.status === 'Partial') stats.partial++;
+                        else stats.uncompleted++;
+                    });
+                });
+
+                const reportKeys = new Set([
+                    ...Object.keys(db.plans).filter(key => key.startsWith(planPrefix)),
+                    ...Object.keys(db.preparations).filter(key => key.startsWith(planPrefix))
+                ]);
+                reportKeys.forEach(key => {
+                    const preparation = db.preparations[key];
+                    const plannedBrigades = getPlannedBrigadeNames(db.plans[key] || []);
+                    if (!plannedBrigades.length) {
+                        if (preparation?.followsPlan === 'no') stats.notFollowingPlan++;
+                        else if (preparation?.followsPlan === 'yes') stats.followsPlan++;
+                        else stats.unknownPlan++;
+                        return;
+                    }
+
+                    plannedBrigades.forEach(brigade => {
+                        const status = getBrigadePlanStatus(preparation, brigade);
+                        if (status === 'yes') stats.followsPlan++;
+                        else if (status === 'no') stats.notFollowingPlan++;
+                        else stats.unknownPlan++;
+                    });
+                });
+            });
+
+            const totals = sectionStats.reduce((result, stats) => {
+                result.total += stats.total;
+                result.completed += stats.completed;
+                result.partial += stats.partial;
+                result.uncompleted += stats.uncompleted;
+                return result;
+            }, { total: 0, completed: 0, partial: 0, uncompleted: 0 });
+            const percentage = count => totals.total ? Math.round(count / totals.total * 100) : 0;
+
+            document.getElementById('mgrOverviewTotal').textContent = totals.total;
+            document.getElementById('mgrOverviewCompleted').innerHTML = `${totals.completed} <span class="text-sm font-semibold">· ${percentage(totals.completed)}%</span>`;
+            document.getElementById('mgrOverviewPartial').innerHTML = `${totals.partial} <span class="text-sm font-semibold">· ${percentage(totals.partial)}%</span>`;
+            document.getElementById('mgrOverviewUncompleted').innerHTML = `${totals.uncompleted} <span class="text-sm font-semibold">· ${percentage(totals.uncompleted)}%</span>`;
+
+            if (mgrExecutionStatusChart) mgrExecutionStatusChart.destroy();
+            mgrExecutionStatusChart = new Chart(document.getElementById('mgrExecutionStatusChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Биелсэн', 'Хэсэгчлэн биелсэн', 'Биелээгүй / бүртгээгүй'],
+                    datasets: [{
+                        data: [totals.completed, totals.partial, totals.uncompleted],
+                        backgroundColor: ['#10b981', '#fbbf24', '#fb7185'],
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const count = context.raw || 0;
+                                    return ` ${context.label}: ${count} ажил (${percentage(count)}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const statusCell = (count, total, color) => `
+                <span class="font-bold ${color}">${count}</span>
+                <span class="ml-1 text-[10px] text-slate-400">${total ? Math.round(count / total * 100) : 0}%</span>
+            `;
+            document.getElementById('mgrSectionOverviewBody').innerHTML = sectionStats.map(stats => {
+                const completedWidth = stats.total ? stats.completed / stats.total * 100 : 0;
+                const partialWidth = stats.total ? stats.partial / stats.total * 100 : 0;
+                const uncompletedWidth = stats.total ? stats.uncompleted / stats.total * 100 : 0;
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <th scope="row" class="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">${escapeHtml(stats.section.name)}</th>
+                        <td class="px-4 py-3 text-center font-semibold text-slate-700">${stats.total}</td>
+                        <td class="px-4 py-3 text-center">${statusCell(stats.completed, stats.total, 'text-emerald-700')}</td>
+                        <td class="px-4 py-3 text-center">${statusCell(stats.partial, stats.total, 'text-amber-700')}</td>
+                        <td class="px-4 py-3 text-center">${statusCell(stats.uncompleted, stats.total, 'text-rose-700')}</td>
+                        <td class="min-w-40 px-4 py-3">
+                            <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Биелсэн ${Math.round(completedWidth)}%, хэсэгчлэн ${Math.round(partialWidth)}%, биелээгүй ${Math.round(uncompletedWidth)}%">
+                                ${completedWidth ? `<span class="bg-emerald-500" style="width:${completedWidth}%"></span>` : ''}
+                                ${partialWidth ? `<span class="bg-amber-400" style="width:${partialWidth}%"></span>` : ''}
+                                ${uncompletedWidth ? `<span class="bg-rose-400" style="width:${uncompletedWidth}%"></span>` : ''}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-center font-semibold text-sky-700">${stats.followsPlan}</td>
+                        <td class="px-4 py-3 text-center font-semibold text-orange-700">${stats.notFollowingPlan}</td>
+                        <td class="px-4 py-3 text-center text-slate-500">${stats.unknownPlan}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderManagerUnplannedWorkSummary(monthStr) {
+            const container = document.getElementById('mgrUnplannedWorkSummary');
+            const reports = [];
+
+            SECTIONS.forEach(section => {
+                const keyPrefix = `${section.id}_${monthStr}-`;
+                Object.keys(db.preparations)
+                    .filter(key => key.startsWith(keyPrefix))
+                    .sort((a, b) => b.localeCompare(a))
+                    .forEach(key => {
+                        const preparation = db.preparations[key];
+                        const date = key.slice(`${section.id}_`.length);
+                        const plannedTasks = db.plans[key] || [];
+                        const plannedBrigades = getPlannedBrigadeNames(plannedTasks);
+                        const unplannedBrigades = plannedBrigades.filter(brigade =>
+                            getBrigadePlanStatus(preparation, brigade) === 'no'
+                        );
+                        const hasUnplannedWork = unplannedBrigades.length > 0 ||
+                            (!plannedBrigades.length && preparation?.followsPlan === 'no');
+
+                        if (!hasUnplannedWork) return;
+
+                        reports.push({
+                            section: section.name,
+                            date,
+                            brigades: unplannedBrigades.length
+                                ? unplannedBrigades
+                                : ['Тасаг тодорхойгүй'],
+                            location: preparation.alternativeLocation,
+                            task: preparation.alternativeTask,
+                            reason: preparation.changeReason
+                        });
+                    });
+            });
+
+            document.getElementById('mgrUnplannedWorkCount').textContent = `${reports.length} бүртгэл`;
+            container.innerHTML = reports.length
+                ? reports.map(report => `
+                    <article class="rounded-xl border border-slate-200 border-l-4 border-l-amber-400 bg-white p-4 shadow-sm sm:p-5">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700">
+                                <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-slate-500"></i>
+                                ${escapeHtml(report.date)}
+                            </span>
+                            <h4 class="rounded-lg bg-sky-50 px-2.5 py-1.5 text-sm font-bold text-sky-800">${escapeHtml(report.section)}</h4>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                            <span class="mr-1 text-xs font-semibold text-slate-500">Ажилласан тасаг:</span>
+                            ${report.brigades.map(brigade => `<span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">${escapeHtml(brigade)}</span>`).join('')}
+                        </div>
+                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="rounded-lg bg-slate-50 p-3">
+                                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Байршил</div>
+                                <p class="mt-1 break-words text-sm font-medium text-slate-800">${escapeHtml(report.location || 'Оруулаагүй')}</p>
+                            </div>
+                            <div class="rounded-lg bg-amber-50/70 p-3">
+                                <div class="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Төлөвлөгөөний бус ажил</div>
+                                <p class="mt-1 break-words text-sm font-semibold text-slate-800">${escapeHtml(report.task || 'Оруулаагүй')}</p>
+                            </div>
+                            <div class="rounded-lg border border-slate-200 bg-white p-3 sm:col-span-2">
+                                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Өөрчлөлтийн шалтгаан / тайлбар</div>
+                                <p class="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">${escapeHtml(report.reason || 'Тайлбар оруулаагүй')}</p>
+                            </div>
+                        </div>
+                    </article>
+                `).join('')
+                : '<div class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center"><i data-lucide="clipboard-check" class="mx-auto h-8 w-8 text-emerald-500"></i><p class="mt-2 text-sm font-semibold text-slate-700">Төлөвлөгөөний бус ажил бүртгэгдээгүй байна</p><p class="mt-1 text-xs text-slate-500">Сонгосон сард мэдээлэл ирүүлээгүй эсвэл бүх ажил төлөвлөгөөний дагуу байна.</p></div>';
+        }
+
+        function renderManagerCharts(perfData) {
+            // Chart 1: 25 Sections Bar Chart
+            const ctx1 = document.getElementById('mgrSectionPerformanceChart').getContext('2d');
+            if (mgrChart1) mgrChart1.destroy();
+            mgrChart1 = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: SECTIONS.map(s => s.name),
+                    datasets: [{
+                        label: 'Гүйцэтгэлийн биелэлт (%)',
+                        data: perfData,
+                        backgroundColor: '#7c3aed'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    scales: { y: { max: 100, min: 0 } }
+                },
+                plugins: [{
+                    id: 'managerSectionPerformanceLabels',
+                    afterDatasetsDraw(chart) {
+                        const dataset = chart.data.datasets[0];
+                        const bars = chart.getDatasetMeta(0).data;
+                        const { ctx, chartArea } = chart;
+
+                        ctx.save();
+                        ctx.font = '600 10px Inter, sans-serif';
+                        ctx.fillStyle = '#334155';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        bars.forEach((bar, index) => {
+                            const value = Number(dataset.data[index]) || 0;
+                            ctx.fillText(`${Math.round(value)}%`, bar.x, Math.max(chartArea.top - 3, bar.y - 6));
+                        });
+                        ctx.restore();
+                    }
+                }]
+            });
+
+        }
+
+        function renderManagerApprovalTable(monthStr) {
+            const tbody = document.getElementById('mgrApprovalTableBody');
+            tbody.innerHTML = '';
+
+            SECTIONS.forEach(sec => {
+                const managerNote = db.managerApprovals[`${sec.id}_${monthStr}`];
+                const evaluations = Object.keys(db.engineerEvals)
+                    .filter(key => key.startsWith(`${sec.id}_${monthStr}-`))
+                    .sort()
+                    .map(key => ({
+                        date: key.substring(`${sec.id}_`.length),
+                        ...db.engineerEvals[key]
+                    }));
+
+                let secTasks = 0;
+                let secCompleted = 0;
+                Object.keys(db.plans).forEach(key => {
+                    if (key.startsWith(`${sec.id}_${monthStr}`)) {
+                        db.plans[key].forEach(t => {
+                            secTasks++;
+                            if (t.status === 'Completed') secCompleted++;
+                        });
+                    }
+                });
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-slate-800">${sec.name}</td>
+                    <td class="px-6 py-4 text-xs">
+                        <div><b>${secTasks}</b> ажил төлөвлөсөн</div>
+                        <div class="text-slate-400">Биелэлт: ${secTasks > 0 ? Math.round((secCompleted / secTasks) * 100) : 0}%</div>
+                    </td>
+                    <td class="px-6 py-4 text-xs">
+                        ${evaluations.length ? `
+                            <div class="space-y-3">
+                                ${evaluations.map(evaluation => `
+                                    <div class="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="font-semibold text-slate-700">${escapeHtml(evaluation.date)}</span>
+                                            <span class="text-slate-600">Инженер: <b>${escapeHtml(evaluation.engineerName || 'Тодорхойгүй')}</b></span>
+                                        </div>
+                                        <div class="whitespace-pre-wrap text-slate-600">Сэтгэгдэл: ${escapeHtml(evaluation.comment || 'Сэтгэгдэл үлдээгээгүй')}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `<span class="text-slate-400">Инженерийн сэтгэгдэл оруулаагүй</span>`}
+                    </td>
+                    <td class="px-6 py-4 text-xs">
+                        ${managerNote ? `
+                            <div class="space-y-1">
+                                <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${managerNote.acknowledged || managerNote.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                                    ${managerNote.acknowledged || managerNote.status === 'Approved' ? 'Танилцсан' : 'Танилцаагүй'}
+                                </span>
+                                <div class="whitespace-pre-wrap text-slate-600">${escapeHtml(managerNote.comment || 'Сэтгэгдэл үлдээгээгүй')}</div>
+                                <div class="text-[10px] text-slate-400">${escapeHtml(managerNote.managerName || '')} ${escapeHtml(managerNote.date || '')}</div>
+                            </div>
+                        ` : `<span class="text-slate-400">Тэмдэглэл үлдээгээгүй</span>`}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="openManagerModal(${sec.id}, '${sec.name}')" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            Танилцсан / Сэтгэгдэл
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openManagerModal(sectionId, sectionName) {
+            document.getElementById('mgrApprovalSectionId').value = sectionId;
+            document.getElementById('mgrModalTitle').textContent = `${sectionName} - Танилцсан тэмдэглэл`;
+
+            const monthStr = document.getElementById('managerFilterMonth').value || simulatedDate.substring(0, 7);
+            const approvalKey = `${sectionId}_${monthStr}`;
+            const approval = db.managerApprovals[approvalKey];
+
+            document.getElementById('mgrAcknowledged').checked = Boolean(approval?.acknowledged || approval?.status === 'Approved');
+            document.getElementById('mgrDirectiveComment').value = approval?.comment || '';
+
+            document.getElementById('managerModal').classList.remove('hidden');
+        }
+
+        function closeManagerModal() {
+            document.getElementById('managerModal').classList.add('hidden');
+        }
+
+        async function saveManagerApproval(e) {
+            e.preventDefault();
+            const sectionId = document.getElementById('mgrApprovalSectionId').value;
+            const monthStr = document.getElementById('managerFilterMonth').value || simulatedDate.substring(0, 7);
+            const approvalKey = `${sectionId}_${monthStr}`;
+            const previousApproval = db.managerApprovals[approvalKey];
+
+            db.managerApprovals[approvalKey] = {
+                managerId: currentUser.id,
+                managerName: currentUser.name,
+                acknowledged: document.getElementById('mgrAcknowledged').checked,
+                comment: document.getElementById('mgrDirectiveComment').value,
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            try {
+                await saveDatabase();
+                closeManagerModal();
+                loadManagerDashboard();
+            } catch (error) {
+                console.error('Failed to save manager approval', error);
+                if (previousApproval) {
+                    db.managerApprovals[approvalKey] = previousApproval;
+                } else {
+                    delete db.managerApprovals[approvalKey];
+                }
+                alert(getDatabaseSaveErrorMessage(error));
+            }
+        }
+    </script>
+</body>
+</html>
