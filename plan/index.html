@@ -27,6 +27,9 @@
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- HTML to image -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -2631,13 +2634,19 @@
             const submittedCount = SECTIONS.filter(section => db.preparations[`${section.id}_${dateStr}`]).length;
 
             return `
-                <section>
+                <section id="engineerPreparationExportArea">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
                         <div>
                             <h3 class="font-bold text-slate-800">Маргаашийн ажлын нэгдсэн мэдээлэл · ${escapeHtml(dateStr)}</h3>
                             <p class="text-xs text-slate-500 mt-1">Бүх хэсгийн төлөвлөгөө болон ирүүлсэн бэлтгэлийн асуумж.</p>
                         </div>
-                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">${submittedCount} / ${SECTIONS.length} хэсэг мэдээлэл ирүүлсэн</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">${submittedCount} / ${SECTIONS.length} хэсэг мэдээлэл ирүүлсэн</span>
+                            <button type="button" id="downloadPreparationImageBtn" onclick="downloadPreparationImage('${escapeHtml(dateStr)}')" class="px-3 py-1.5 border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Зураг татах</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto rounded-lg border border-slate-300">
                         <table class="w-full min-w-[1450px] border-collapse text-center text-xs text-slate-700">
@@ -2662,6 +2671,91 @@
                     </div>
                 </section>
             `;
+        }
+
+        async function downloadPreparationImage(dateStr) {
+            const source = document.getElementById('engineerPreparationExportArea');
+            const button = document.getElementById('downloadPreparationImageBtn');
+            if (!source) return;
+            if (typeof html2canvas !== 'function') {
+                alert('Зураг үүсгэх сан ачаалаагүй байна. Интернэт холболтоо шалгаад дахин оролдоно уу.');
+                return;
+            }
+
+            if (button) {
+                button.disabled = true;
+                button.classList.add('opacity-60', 'cursor-wait');
+            }
+
+            const clone = source.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.style.position = 'fixed';
+            clone.style.left = '-10000px';
+            clone.style.top = '0';
+            clone.style.width = '1800px';
+            clone.style.maxWidth = '1800px';
+            clone.style.padding = '24px';
+            clone.style.background = '#ffffff';
+            clone.style.fontFamily = 'Inter, Arial, sans-serif';
+
+            const cloneButton = clone.querySelector('#downloadPreparationImageBtn');
+            if (cloneButton) cloneButton.remove();
+
+            const tableWrapper = clone.querySelector('.overflow-x-auto');
+            if (tableWrapper) {
+                tableWrapper.style.overflow = 'visible';
+                tableWrapper.style.width = '1752px';
+            }
+            const table = clone.querySelector('table');
+            if (table) {
+                table.style.width = '1752px';
+                table.style.minWidth = '1752px';
+                table.style.fontSize = '11px';
+                table.style.tableLayout = 'fixed';
+            }
+            clone.querySelectorAll('th, td').forEach(cell => {
+                cell.style.padding = '6px';
+                cell.style.overflowWrap = 'anywhere';
+            });
+
+            document.body.appendChild(clone);
+
+            try {
+                await document.fonts?.ready;
+                const canvas = await html2canvas(clone, {
+                    scale: 1.5,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 1800,
+                    windowHeight: Math.max(clone.scrollHeight + 48, 1200),
+                    scrollX: 0,
+                    scrollY: 0,
+                    onclone: clonedDocument => {
+                        clonedDocument.querySelectorAll('[data-lucide]').forEach(icon => icon.remove());
+                    }
+                });
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1));
+                if (!blob) throw new Error('PNG blob үүсгэж чадсангүй.');
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `нэгдсэн-мэдээлэл-${dateStr}.png`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (error) {
+                console.error('Failed to export preparation image', error);
+                alert('Зураг татах явцад алдаа гарлаа.');
+            } finally {
+                clone.remove();
+                if (button) {
+                    button.disabled = false;
+                    button.classList.remove('opacity-60', 'cursor-wait');
+                }
+            }
         }
 
         function loadEngineerData() {
