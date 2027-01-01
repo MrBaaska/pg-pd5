@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Миний дэвтэр</title>
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eef0;--page:#fff;--ink:#1c2b3a;--soft:#5d6c7b;--line:#ccd6dd;--accent:#1f5f8b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131a21;--page:#1c252e;--ink:#e4ebf0;--soft:#9aabb9;--line:#34424f;--accent:#7db8e0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Literata,Georgia,serif}
+main{max-width:720px;margin:auto;padding:24px 16px 60px}
+h1{font-size:30px;margin:0 0 16px}
+input,textarea,button{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+input,textarea{width:100%}
+textarea{min-height:220px;resize:vertical}
+button{cursor:pointer;font-size:15px}
+.main{background:var(--accent);border-color:var(--accent);color:var(--page)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row input{flex:1;min-width:180px;width:auto}
+.topic{background:var(--page);border-left:6px solid var(--accent);border-radius:4px;margin:14px 0;padding:4px 16px}
+.topic>summary{font-size:22px;font-weight:600;cursor:pointer;padding:8px 0}
+.entry{border-top:1px solid var(--line);padding:4px 0}
+.entry>summary{cursor:pointer;padding:6px 0}
+small{color:var(--soft);margin-left:8px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}
+.editor{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}
+html{-webkit-text-size-adjust:100%}
+main{padding:calc(20px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+button,input{min-height:44px}
+summary{overflow-wrap:anywhere}
+.entry>summary{padding:10px 0}
+@media(max-width:600px){
+  h1{font-size:26px}
+  .topic{padding:2px 12px}
+  .topic>summary{font-size:20px}
+  .row input{flex-basis:100%}
+  .row button{flex:1 1 auto}
+  textarea{min-height:40vh}
+}
+@media(min-width:700px) and (max-width:1366px){main{max-width:860px}body{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Миний дэвтэр</h1>
+<div class="row"><input id="newTopic" placeholder="Шинэ чиглэл (ж: Нийгэм, Ертөнц)"><button class="main" id="addTopic">Чиглэл нэмэх</button></div>
+<div class="row"><input id="search" type="search" placeholder="Хайх"></div>
+<p id="msg" role="status"></p>
+<div id="list"></div>
+</main>
+<script>
+const KEY='devter_v1', $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let data=[], open=new Set(), edit=null, armed='', locked=false;
+
+try{
+  const saved=localStorage.getItem(KEY);
+  if(saved) data=JSON.parse(saved);
+  else{
+    // хуучин MIND PRO тэмдэглэлүүдийг зөөнө
+    JSON.parse(localStorage.getItem('mind_notes')||'[]').forEach(n=>{
+      const name=n.category||'Бусад';
+      let t=data.find(x=>x.name===name);
+      if(!t) data.push(t={id:uid(),name,items:[]});
+      t.items.push({id:uid(),title:n.title,date:n.date,
+        text:[n.sub,n.summary,n.detail,n.myThought,n.talk,n.source,n.keywords].filter(Boolean).join('\n\n')});
+    });
+    if(!data.length) data=['Нийгэм','Ертөнц'].map(name=>({id:uid(),name,items:[]}));
+  }
+}catch(e){locked=true;$('msg').textContent='Хадгалсан мэдээллийг уншиж чадсангүй. Энэ удаагийн бичвэр хадгалагдахгүй.';}
+
+function saveDraft(){
+  if(locked) return;
+  try{edit?localStorage.setItem(DRAFT,JSON.stringify(edit)):localStorage.removeItem(DRAFT);}
+  catch(e){$('msg').textContent='Ноорог хадгалагдсангүй.';}
+}
+function save(){
+  if(locked) return;
+  try{localStorage.setItem(KEY,JSON.stringify(data));$('msg').textContent='';}
+  catch(e){$('msg').textContent='Хадгалж чадсангүй. Бичвэрээ хуулж аваарай.';}
+}
+const btn=(act,t,i,label)=>`<button data-act="${act}" data-t="${t}" data-i="${i}">${armed===act+t+i?'Үнэхээр устгах уу?':label}</button>`;
+const editor=()=>`<div class="editor">
+<input id="eTitle" placeholder="Гарчиг" value="${esc(edit.title)}">
+<textarea id="eText" placeholder="Бодол, мэдээллээ энд бичнэ">${esc(edit.text)}</textarea>
+<div class="row"><button class="main" data-act="save">Хадгалах</button><button data-act="cancel">Болих</button></div></div>`;
+
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  $('list').innerHTML=data.map(t=>{
+    const named=t.name.toLowerCase().includes(q);
+    const items=t.items.filter(e=>named||(e.title+' '+e.text).toLowerCase().includes(q));
+    if(q&&!named&&!items.length) return '';
+    return `<details class="topic" data-id="${t.id}" ${q||open.has(t.id)?'open':''}>
+<summary>${esc(t.name)}<small>${t.items.length}</small></summary>
+<div class="row">${btn('new',t.id,'','Бичих')}${btn('rename',t.id,'','Нэр солих')}${btn('delT',t.id,'','Чиглэл устгах')}</div>
+${edit&&edit.t===t.id&&edit.rename?`<div class="row"><input id="eTitle" value="${esc(edit.title)}"><button class="main" data-act="save">Хадгалах</button><button data-act="cancel">Болих</button></div>`:''}
+${edit&&edit.t===t.id&&!edit.i&&!edit.rename?editor():''}
+${items.slice().reverse().map(e=>edit&&edit.i===e.id?editor():`<details class="entry" data-id="${e.id}" ${open.has(e.id)?'open':''}>
+<summary>${esc(e.title)}<small>${e.date?new Date(e.date).toLocaleDateString('mn-MN'):''}</small></summary>
+<div class="text">${esc(e.text)}</div>
+<div class="row">${btn('edit',t.id,e.id,'Засах')}${btn('del',t.id,e.id,'Устгах')}</div></details>`).join('')}
+</details>`;
+  }).join('')||`<p>${q?'Юу ч олдсонгүй.':'Эхний чиглэлээ дээр нэмнэ үү.'}</p>`;
+}
+
+$('list').addEventListener('toggle',ev=>{
+  if($('search').value) return;
+  const d=ev.target; d.open?open.add(d.dataset.id):open.delete(d.dataset.id);
+},true);
+$('list').addEventListener('input',ev=>{
+  if(ev.target.id==='eTitle') edit.title=ev.target.value;
+  if(ev.target.id==='eText') edit.text=ev.target.value;
+  saveDraft();
+});
+$('list').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b) return;
+  const {act,t:tid,i}=b.dataset, t=data.find(x=>x.id===tid);
+  if(act.startsWith('del')){
+    if(armed!==act+tid+i){armed=act+tid+i;return render();}
+    if(act==='delT') data=data.filter(x=>x!==t);
+    else t.items=t.items.filter(e=>e.id!==i);
+    if(edit&&(act==='delT'?edit.t===tid:edit.i===i)) edit=null;
+    save();
+  }else if(act==='cancel') edit=null;
+  else if(act==='save'){
+    const title=edit.title.trim(), to=data.find(x=>x.id===edit.t);
+    if(!title&&!edit.text.trim()) return;
+    if(edit.rename) to.name=title||to.name;
+    else if(edit.i) Object.assign(to.items.find(e=>e.id===edit.i),{title:title||'Гарчиггүй',text:edit.text});
+    else{const id=uid();to.items.push({id,title:title||'Гарчиггүй',text:edit.text,date:new Date().toISOString()});open.add(id);}
+    edit=null; save();
+  }else{
+    if(edit){$('msg').textContent='Эхлээд нээлттэй бичвэрээ хадгалах эсвэл болихыг дарна уу.';$('search').value='';open.add(edit.t);return render();}
+    const e=t.items.find(x=>x.id===i);
+    edit={t:tid,i:act==='edit'?i:'',rename:act==='rename',title:act==='rename'?t.name:e?e.title:'',text:e?e.text:''};
+  }
+  armed=''; saveDraft(); render();
+});
+
+function addTopic(){
+  const name=$('newTopic').value.trim(); if(!name) return;
+  const id=uid(); data.push({id,name,items:[]}); open.add(id);
+  $('newTopic').value=''; save(); render();
+}
+$('addTopic').onclick=addTopic;
+$('newTopic').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)addTopic();};
+$('search').oninput=render;
+// дуусаагүй бичвэрийг мөн хадгална
+const DRAFT=KEY+'_draft';
+try{
+  const d=JSON.parse(localStorage.getItem(DRAFT));
+  const t=d&&data.find(x=>x.id===d.t);
+  if(t&&(!d.i||t.items.some(e=>e.id===d.i))){edit=d;open.add(d.t);if(d.i)open.add(d.i);}
+}catch(e){}
+try{navigator.storage.persist().catch(()=>{});}catch(e){}
+render();
+</script>
+</body>
+</html>

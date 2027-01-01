@@ -1,0 +1,589 @@
+
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEAK PRO | Ярианы академи</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:Inter,"Segoe UI",sans-serif;background:#f4f6fb;color:#172033}
+.card{background:white;border:1px solid #e8edf5;border-radius:16px}
+.navbtn{padding:10px 13px;border-radius:10px;font-size:13px;font-weight:600;color:#64748b;white-space:nowrap}
+.navbtn.active{background:#172554;color:white}
+.btn{padding:11px 16px;border-radius:10px;font-weight:600;font-size:13px;transition:.2s}
+.primary{background:#2563eb;color:white}
+.primary:hover{background:#1d4ed8}
+.secondary{background:#eef2ff;color:#3730a3}
+input,textarea,select{width:100%;border:1px solid #dce3ee;border-radius:10px;padding:11px;background:#fff;outline:none;font-size:13px}
+input:focus,textarea:focus,select:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f61a}
+textarea{resize:vertical;min-height:100px}
+.tag{font-size:11px;padding:5px 9px;border-radius:20px;background:#eff6ff;color:#2563eb}
+.panel{display:none}
+.panel.active{display:block}
+.progress{height:8px;border-radius:10px;background:#e9eef6;overflow:hidden}
+.progress div{height:100%;background:#2563eb;border-radius:10px;transition:.3s}
+.question{padding:14px;border:1px solid #e5eaf2;border-radius:12px;cursor:pointer}
+.question:hover{border-color:#93b4f7;background:#f8faff}
+.question.selected{border-color:#2563eb;background:#eff6ff}
+.stat{font-size:25px;font-weight:800;letter-spacing:-1px}
+</style>
+</head>
+
+<body class="min-h-screen">
+
+<div class="max-w-7xl mx-auto p-3 md:p-6">
+
+<!-- HEADER -->
+<header class="bg-slate-950 text-white rounded-2xl p-5 md:p-7 mb-5">
+ <div class="flex flex-wrap justify-between gap-4 items-center">
+  <div>
+   <div class="text-blue-300 text-xs font-bold tracking-widest mb-2">PERSONAL DEVELOPMENT SYSTEM</div>
+   <h1 class="text-2xl md:text-3xl font-black">SPEAK <span class="text-blue-400">PRO.</span></h1>
+   <p class="text-slate-300 text-sm mt-2">Ярих • Илтгэх • Харилцах • Манлайлах</p>
+  </div>
+  <div class="text-right">
+   <div class="text-xs text-slate-400">ӨНӨӨДРИЙН ОГНОО</div>
+   <div id="today" class="font-bold mt-1"></div>
+   <div class="text-blue-300 text-xs mt-2">30 хоногийн хөгжлийн хөтөлбөр</div>
+  </div>
+ </div>
+</header>
+
+<!-- STATS -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+ <div class="card p-4">
+  <div class="text-xs text-slate-500">Нийт дасгал</div>
+  <div class="stat mt-2" id="total">0</div>
+  <div class="text-xs text-slate-400">Гүйцэтгэсэн</div>
+ </div>
+ <div class="card p-4">
+  <div class="text-xs text-slate-500">Илтгэл</div>
+  <div class="stat mt-2" id="speeches">0</div>
+  <div class="text-xs text-slate-400">Дасгал хийсэн</div>
+ </div>
+ <div class="card p-4">
+  <div class="text-xs text-slate-500">Хадгалсан хариулт</div>
+  <div class="stat mt-2" id="answers">0</div>
+  <div class="text-xs text-slate-400">Тэмдэглэл</div>
+ </div>
+ <div class="card p-4">
+  <div class="text-xs text-slate-500">Хөтөлбөрийн явц</div>
+  <div class="stat mt-2" id="percent">0%</div>
+  <div class="progress mt-2"><div id="mainProgress" style="width:0%"></div></div>
+ </div>
+</div>
+
+<!-- NAVIGATION -->
+<div class="card p-2 mb-5 flex gap-1 overflow-x-auto">
+ <button class="navbtn active" data-tab="home">🏠 Нүүр</button>
+ <button class="navbtn" data-tab="daily">💬 Ярианы дасгал</button>
+ <button class="navbtn" data-tab="speech">🎤 Илтгэл</button>
+ <button class="navbtn" data-tab="qa">🧠 Асуулт-хариулт</button>
+ <button class="navbtn" data-tab="social">🤝 Харилцаа</button>
+ <button class="navbtn" data-tab="custom">✍️ Миний сан</button>
+ <button class="navbtn" data-tab="history">📊 Ахиц</button>
+</div>
+
+<!-- HOME -->
+<section id="home" class="panel active">
+ <div class="grid md:grid-cols-3 gap-4">
+
+  <div class="card p-5 md:col-span-2">
+   <div class="flex justify-between items-center">
+    <div>
+     <span class="tag">ӨНӨӨДРИЙН СОРИЛ</span>
+     <h2 class="text-xl font-bold mt-3">Өнөөдөр өөрийгөө хөгжүүлье</h2>
+    </div>
+    <div class="text-3xl">🎯</div>
+   </div>
+   <div class="bg-blue-50 rounded-xl p-4 mt-5">
+    <div class="text-xs text-blue-600 font-bold">ӨНӨӨДРИЙН СЭДЭВ</div>
+    <h3 id="dailyPrompt" class="font-bold text-lg mt-2">Би ямар хүн болохыг хүсдэг вэ?</h3>
+    <p class="text-sm text-slate-500 mt-2">Энэ сэдвээр 2 минут тасралтгүй ярьж үзээрэй.</p>
+   </div>
+   <button class="btn primary mt-4" onclick="go('daily')">Дасгалаа эхлэх →</button>
+  </div>
+
+  <div class="card p-5">
+   <div class="font-bold">Өдөр тутмын зорилго</div>
+   <p class="text-xs text-slate-500 mt-1">Өдөр бүр 30 минут</p>
+   <div class="space-y-4 mt-5" id="todayTasks"></div>
+  </div>
+
+  <div class="card p-5 md:col-span-3">
+   <h3 class="font-bold mb-4">Сургалтын үндсэн чиглэлүүд</h3>
+   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="bg-blue-50 p-4 rounded-xl">
+     <div class="text-2xl">💬</div>
+     <b class="text-sm block mt-2">Чөлөөтэй ярих</b>
+     <p class="text-xs text-slate-500 mt-1">Бодол санаагаа цэгцтэй илэрхийлэх.</p>
+    </div>
+    <div class="bg-purple-50 p-4 rounded-xl">
+     <div class="text-2xl">🎤</div>
+     <b class="text-sm block mt-2">Илтгэх чадвар</b>
+     <p class="text-xs text-slate-500 mt-1">Хүмүүсийн өмнө итгэлтэй ярих.</p>
+    </div>
+    <div class="bg-green-50 p-4 rounded-xl">
+     <div class="text-2xl">🤝</div>
+     <b class="text-sm block mt-2">Харилцаа</b>
+     <p class="text-xs text-slate-500 mt-1">Найз нөхөдтэй болох, яриа өрнүүлэх.</p>
+    </div>
+    <div class="bg-orange-50 p-4 rounded-xl">
+     <div class="text-2xl">🧠</div>
+     <b class="text-sm block mt-2">Шуурхай сэтгэх</b>
+     <p class="text-xs text-slate-500 mt-1">Гэнэтийн асуултад хариулах.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- DAILY SPEAKING -->
+<section id="daily" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">💬 Өдөр тутмын ярианы дасгал</h2>
+  <p class="text-sm text-slate-500 mt-1">Сэдэв сонгоод өөрийн үгээр ярьж дадлага хий.</p>
+  <div class="grid md:grid-cols-3 gap-3 mt-5">
+   <select id="dailyCategory" onchange="loadDaily()">
+    <option value="all">Бүх сэдэв</option>
+    <option value="self">Өөрийгөө хөгжүүлэх</option>
+    <option value="work">Ажил, мэргэжил</option>
+    <option value="life">Амьдрал</option>
+    <option value="friends">Найз нөхөд</option>
+   </select>
+   <button class="btn secondary" onclick="loadDaily()">🔄 Шинэ сэдэв</button>
+   <button class="btn primary" onclick="startTimer(120)">⏱ 2 минутын дасгал</button>
+  </div>
+  <div class="bg-blue-50 p-5 rounded-xl mt-5">
+   <span class="tag">ЯРИХ СЭДЭВ</span>
+   <h3 id="speakingQuestion" class="text-xl font-bold mt-3">Өөрийгөө гурван үгээр тодорхойлбол?</h3>
+  </div>
+  <div class="flex items-center justify-between mt-5">
+   <b class="text-sm">Дасгалын хугацаа</b>
+   <div id="timer" class="text-3xl font-black text-blue-600">02:00</div>
+  </div>
+  <div class="flex gap-2 mt-3">
+   <button class="btn primary" onclick="startTimer(120)">Эхлүүлэх</button>
+   <button class="btn secondary" onclick="pauseTimer()">Зогсоох</button>
+   <button class="btn secondary" onclick="resetTimer()">Дахин эхлэх</button>
+  </div>
+  <div class="mt-6">
+   <label class="text-sm font-bold">Өөрийн ярьсан санааг тэмдэглэ</label>
+   <textarea id="dailyAnswer" class="mt-2" placeholder="Ярьсан гол санаагаа энд бичнэ үү..."></textarea>
+   <button class="btn primary mt-3" onclick="saveAnswer('Ярианы дасгал','dailyAnswer')">Хариултыг хадгалах</button>
+   <button class="btn secondary mt-3" onclick="complete('Ярианы дасгал')">✓ Дасгал дуусгах</button>
+  </div>
+ </div>
+</section>
+
+<!-- SPEECH -->
+<section id="speech" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">🎤 Илтгэх ур чадварын сургалт</h2>
+  <p class="text-sm text-slate-500 mt-1">Ажлын тайлан, хурал, илтгэл, танилцуулгад зориулсан дадлага.</p>
+  <div class="grid sm:grid-cols-2 gap-3 mt-5">
+   <div>
+    <label class="text-xs font-bold">Илтгэлийн хугацаа</label>
+    <select id="speechDuration" class="mt-2">
+     <option value="60">1 минут</option>
+     <option value="180">3 минут</option>
+     <option value="300">5 минут</option>
+     <option value="600">10 минут</option>
+    </select>
+   </div>
+   <div>
+    <label class="text-xs font-bold">Илтгэлийн сэдэв</label>
+    <select id="speechTopic" class="mt-2">
+     <option>Миний хийж буй ажлын үр дүн</option>
+     <option>Төмөр замын цахимжуулалт</option>
+     <option>Хиймэл оюун ухааны хэрэглээ</option>
+     <option>Байгууллагын хөгжлийн ирээдүй</option>
+     <option>Миний амьдралын зорилго</option>
+     <option>Багийн ажиллагаа ба манлайлал</option>
+    </select>
+   </div>
+  </div>
+  <div class="bg-slate-50 rounded-xl p-4 mt-5">
+   <b>Илтгэлийн бүтэц</b>
+   <div class="grid sm:grid-cols-3 gap-3 mt-3 text-sm">
+    <div class="bg-white rounded-lg p-3">
+     <b class="text-blue-600">01. ЭХЛЭЛ</b>
+     <p class="text-xs text-slate-500 mt-2">Мэндчилгээ, сэдэв, зорилго.</p>
+    </div>
+    <div class="bg-white rounded-lg p-3">
+     <b class="text-blue-600">02. ГОЛ ХЭСЭГ</b>
+     <p class="text-xs text-slate-500 mt-2">Асуудал, шийдэл, үр дүн, жишээ.</p>
+    </div>
+    <div class="bg-white rounded-lg p-3">
+     <b class="text-blue-600">03. ТӨГСГӨЛ</b>
+     <p class="text-xs text-slate-500 mt-2">Дүгнэлт, санал, уриалга.</p>
+    </div>
+   </div>
+  </div>
+  <div class="mt-5 flex flex-wrap gap-2">
+   <button class="btn primary" onclick="startTimer(+document.getElementById('speechDuration').value)">🎤 Илтгэл эхлэх</button>
+   <button class="btn secondary" onclick="makeTopic()">🔄 Шинэ сэдэв</button>
+  </div>
+  <div class="mt-5">
+   <label class="text-sm font-bold">Илтгэлийн төлөвлөгөө</label>
+   <textarea id="speechAnswer" class="mt-2" style="min-height:170px" placeholder="1. Эхлэл&#10;2. Гол асуудал&#10;3. Миний шийдэл&#10;4. Бодит үр дүн&#10;5. Дүгнэлт"></textarea>
+   <button class="btn primary mt-3" onclick="saveAnswer('Илтгэл','speechAnswer')">Төлөвлөгөө хадгалах</button>
+   <button class="btn secondary mt-3" onclick="complete('Илтгэл')">✓ Илтгэл дуусгах</button>
+  </div>
+  <div class="border-t mt-6 pt-5">
+   <h3 class="font-bold">Илтгэлийн өөрийн үнэлгээ</h3>
+   <p class="text-xs text-slate-500 mt-1">Дасгалын дараа өөрийгөө үнэл.</p>
+   <div id="ratings" class="grid sm:grid-cols-2 gap-4 mt-4"></div>
+   <button class="btn primary mt-4" onclick="saveRating()">Үнэлгээ хадгалах</button>
+  </div>
+ </div>
+</section>
+
+<!-- Q&A -->
+<section id="qa" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">🧠 Гэнэтийн асуулт-хариулт</h2>
+  <p class="text-sm text-slate-500 mt-1">Асуултад 30 секунд бодоод, 1 минутын дотор хариул.</p>
+  <div class="flex flex-wrap gap-2 mt-5">
+   <select id="qaCategory" onchange="loadQA()" class="md:max-w-xs">
+    <option value="all">Бүх асуулт</option>
+    <option value="work">Ажлын асуулт</option>
+    <option value="leader">Манлайлал</option>
+    <option value="life">Амьдрал</option>
+    <option value="hard">Хэцүү асуулт</option>
+   </select>
+   <button class="btn primary" onclick="loadQA()">Шинэ асуулт →</button>
+  </div>
+  <div class="bg-indigo-50 rounded-xl p-6 mt-5">
+   <span class="tag">ТАНЫ АСУУЛТ</span>
+   <h3 id="qaQuestion" class="text-xl font-bold mt-4">Таны хамгийн том давуу тал юу вэ?</h3>
+   <div class="text-xs text-slate-500 mt-3">Хариулахдаа: Гол санаа → Шалтгаан → Жишээ → Дүгнэлт</div>
+  </div>
+  <textarea id="qaAnswer" class="mt-4" placeholder="Өөрийн хариултыг бичнэ үү..."></textarea>
+  <div class="flex flex-wrap gap-2 mt-3">
+   <button class="btn primary" onclick="saveAnswer('Асуулт-хариулт','qaAnswer')">Хариулт хадгалах</button>
+   <button class="btn secondary" onclick="complete('Асуулт-хариулт')">✓ Хариулсан</button>
+  </div>
+  <div class="mt-6">
+   <h3 class="font-bold">Хариулах жишиг бүтэц</h3>
+   <div class="grid sm:grid-cols-4 gap-2 mt-3 text-xs">
+    <div class="p-3 bg-slate-50 rounded-lg"><b>1. Гол санаа</b><p class="mt-1 text-slate-500">Шууд хариул.</p></div>
+    <div class="p-3 bg-slate-50 rounded-lg"><b>2. Шалтгаан</b><p class="mt-1 text-slate-500">Яагаад гэдгээ хэл.</p></div>
+    <div class="p-3 bg-slate-50 rounded-lg"><b>3. Жишээ</b><p class="mt-1 text-slate-500">Бодит жишээ өг.</p></div>
+    <div class="p-3 bg-slate-50 rounded-lg"><b>4. Дүгнэлт</b><p class="mt-1 text-slate-500">Санаагаа нэгтгэ.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- SOCIAL -->
+<section id="social" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">🤝 Харилцааны ур чадвар</h2>
+  <p class="text-sm text-slate-500 mt-1">Хүмүүстэй танилцах, яриа эхлүүлэх, нөхөрлөл бий болгох.</p>
+  <div class="grid md:grid-cols-2 gap-3 mt-5" id="socialList"></div>
+  <div class="bg-green-50 rounded-xl p-4 mt-5">
+   <b>Ярианы 4 алхам</b>
+   <p class="text-sm mt-2">1. Асуулт тавь → 2. Анхааралтай сонс → 3. Өөрийн бодлоо нэм → 4. Яриаг дэлгэрүүл.</p>
+  </div>
+  <textarea id="socialAnswer" class="mt-5" placeholder="Өнөөдөр хэнтэй ярьсан бэ? Ямар яриа өрнүүлсэн бэ?"></textarea>
+  <button class="btn primary mt-3" onclick="saveAnswer('Харилцаа','socialAnswer')">Харилцааны тэмдэглэл хадгалах</button>
+  <button class="btn secondary mt-3" onclick="complete('Харилцаа')">✓ Дасгал дуусгах</button>
+ </div>
+</section>
+
+<!-- CUSTOM -->
+<section id="custom" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">✍️ Миний хувийн дасгалын сан</h2>
+  <p class="text-sm text-slate-500 mt-1">Өөрийн хүссэн сэдэв, асуултаа нэмээд хадгал.</p>
+  <div class="grid sm:grid-cols-2 gap-3 mt-5">
+   <div>
+    <label class="text-xs font-bold">Дасгалын төрөл</label>
+    <select id="customType" class="mt-2">
+     <option>Ярианы сэдэв</option>
+     <option>Илтгэлийн сэдэв</option>
+     <option>Асуулт-хариулт</option>
+     <option>Харилцааны дасгал</option>
+    </select>
+   </div>
+   <div>
+    <label class="text-xs font-bold">Ангилал</label>
+    <input id="customCategory" class="mt-2" placeholder="Жишээ: Ажлын туршлага">
+   </div>
+  </div>
+  <label class="text-xs font-bold block mt-4">Сэдэв / Асуулт</label>
+  <textarea id="customQuestion" class="mt-2" placeholder="Өөрийн дасгалын сэдвийг бичнэ үү..."></textarea>
+  <button class="btn primary mt-3" onclick="addCustom()">+ Сэдэв нэмэх</button>
+  <div class="border-t mt-6 pt-5">
+   <h3 class="font-bold">Миний нэмсэн сэдвүүд</h3>
+   <div id="customList" class="space-y-2 mt-4"></div>
+  </div>
+ </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="panel">
+ <div class="card p-5">
+  <h2 class="text-xl font-bold">📊 Миний ахиц дэвшил</h2>
+  <p class="text-sm text-slate-500 mt-1">Хийсэн дасгал, тэмдэглэлээ хянах.</p>
+  <div class="grid grid-cols-2 gap-3 mt-5">
+   <div class="bg-blue-50 p-4 rounded-xl">
+    <div class="text-xs text-slate-500">Дасгалын тоо</div>
+    <div class="stat" id="historyTotal">0</div>
+   </div>
+   <div class="bg-green-50 p-4 rounded-xl">
+    <div class="text-xs text-slate-500">Хадгалсан тэмдэглэл</div>
+    <div class="stat" id="historyAnswers">0</div>
+   </div>
+  </div>
+  <h3 class="font-bold mt-6">Сүүлийн тэмдэглэлүүд</h3>
+  <div id="historyList" class="space-y-3 mt-4"></div>
+  <button class="btn secondary mt-5" onclick="exportData()">⬇ Өгөгдөл татах (JSON)</button>
+ </div>
+</section>
+
+<footer class="text-center text-xs text-slate-400 py-8">
+ SPEAK PRO · PERSONAL SPEAKING ACADEMY<br>
+ Өдөр бүр бага багаар хөгж.
+</footer>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const get=(key,def)=>{
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  return saved ?? def;
+ }catch(e){return def}
+};
+const put=(key,val)=>{
+ try{localStorage.setItem(key,JSON.stringify(val));return true}
+ catch(e){alert('Хадгалж чадсангүй. Браузерийн хадгалалтын эрх/зайг шалгана уу.');return false}
+};
+
+let completed=get('sp_completed',[]);
+let answers=get('sp_answers',[]);
+let customs=get('sp_customs',[]);
+let ratings=get('sp_ratings',[1,1,1,1,1]);
+let timerInterval=null;
+let seconds=120;
+
+const daily=[
+ ['self','Өөрийгөө гурван үгээр тодорхойлбол?'],
+ ['self','Миний хамгийн том зорилго юу вэ?'],
+ ['self','Би ямар чадвараа сайжруулахыг хүсдэг вэ?'],
+ ['self','Би 5 жилийн дараа ямар хүн болсон байх вэ?'],
+ ['work','Миний ажлын хамгийн чухал хэсэг юу вэ?'],
+ ['work','Төмөр замын салбарт ямар шинэчлэл хэрэгтэй вэ?'],
+ ['work','Миний хийсэн программ ямар үр ашигтай вэ?'],
+ ['work','Би удирдлагад ажлаа хэрхэн танилцуулах вэ?'],
+ ['life','Миний амьдралын хамгийн сайхан дурсамж?'],
+ ['life','Амжилт гэж миний хувьд юу вэ?'],
+ ['friends','Сайн найз ямар байх ёстой вэ?'],
+ ['friends','Би шинэ хүмүүстэй хэрхэн танилцах вэ?']
+];
+
+const questions=[
+ ['work','Таны хийсэн ажлын бодит үр дүн юу вэ?'],
+ ['work','Таны ажлын хамгийн том хүндрэл юу байсан бэ?'],
+ ['work','Яагаад энэ төслийг хэрэгжүүлэх шаардлагатай вэ?'],
+ ['work','Таны ажлыг хэрхэн хэмжиж үнэлэх вэ?'],
+ ['work','Төсөв байхгүй бол яаж шийдвэрлэх вэ?'],
+ ['leader','Та багаа хэрхэн удирдах вэ?'],
+ ['leader','Ажилтан тань таны саналтай санал нийлэхгүй бол яах вэ?'],
+ ['leader','Хүнд шийдвэр гаргахдаа юуг анхаардаг вэ?'],
+ ['leader','Хүмүүсийг хэрхэн урамшуулах вэ?'],
+ ['life','Таны хамгийн том сул тал юу вэ?'],
+ ['life','Та алдаанаасаа юу сурсан бэ?'],
+ ['hard','Таны санал бүтэлгүйтвэл яах вэ?'],
+ ['hard','Таны хийсэн ажил бусдаас юугаараа ялгаатай вэ?'],
+ ['hard','Яагаад бид таныг дэмжих ёстой вэ?'],
+ ['hard','Та энэ асуултын хариултыг мэдэхгүй бол яах вэ?']
+];
+
+const socials=[
+ ['Танилцах','Сайн байна уу? Ажил төрөл хэр байна?'],
+ ['Ажил','Сүүлийн үед ямар ажил дээр төвлөрч байна?'],
+ ['Нөхөрлөл','Амралтын өдрөөр юу хийж амардаг вэ?'],
+ ['Сонирхол','Сүүлийн үед ямар шинэ зүйл сонирхож байна?'],
+ ['Дурсамж','Хамгийн хөгжилтэй дурсамж чинь юу вэ?'],
+ ['Ирээдүй','Хаашаа аялж үзэхийг хүсдэг вэ?'],
+ ['Харилцаа','Чиний бодлоор сайн хамтрагч ямар байх ёстой вэ?'],
+ ['Яриа','Сүүлийн үед чамд юу хамгийн их урам өгсөн бэ?']
+];
+
+function go(id){
+ document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));
+ $(id).classList.add('active');
+ document.querySelector(`[data-tab="${id}"]`).classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+
+$('today').textContent=new Date().toLocaleDateString('mn-MN',{year:'numeric',month:'long',day:'numeric'});
+
+function update(){
+ $('total').textContent=completed.length;
+ $('speeches').textContent=completed.filter(x=>x.name==='Илтгэл').length;
+ $('answers').textContent=answers.length;
+ let p=Math.min(100,Math.round(completed.length/30*100));
+ $('percent').textContent=p+'%';
+ $('mainProgress').style.width=p+'%';
+ $('historyTotal').textContent=completed.length;
+ $('historyAnswers').textContent=answers.length;
+ renderHistory();
+}
+function complete(name){
+ const today=new Date().toISOString().slice(0,10);
+ completed.push({name,date:today});
+ put('sp_completed',completed);
+ update();
+ alert('Амжилттай! Дасгал бүртгэгдлээ.');
+}
+
+function saveAnswer(type,id){
+ let value=$(id).value.trim();
+ if(!value){alert('Эхлээд хариултаа бичнэ үү.');return}
+ answers.unshift({type,value,date:new Date().toLocaleString('mn-MN')});
+ put('sp_answers',answers);
+ $(id).value='';
+ update();
+ alert('Тэмдэглэл хадгалагдлаа.');
+}
+
+function loadDaily(){
+ let cat=$('dailyCategory').value;
+ let list=daily.filter(x=>cat==='all'||x[0]===cat);
+ let q=list[Math.floor(Math.random()*list.length)][1];
+ $('speakingQuestion').textContent=q;
+ $('dailyPrompt').textContent=q;
+}
+
+function loadQA(){
+ let cat=$('qaCategory').value;
+ let list=questions.filter(x=>cat==='all'||x[0]===cat);
+ $('qaQuestion').textContent=list[Math.floor(Math.random()*list.length)][1];
+}
+
+function makeTopic(){
+ const topics=['Миний амжилтын нууц','Төмөр замын ирээдүй','Хиймэл оюун ухаан ба хүний хөгжил','Сайн удирдагчийн чанар','Би байгууллагадаа ямар хувь нэмэр оруулж чадах вэ?','Цагийн менежмент','Шинэ санааг хэрхэн хэрэгжүүлэх вэ?'];
+ $('speechTopic').value=topics[Math.floor(Math.random()*topics.length)];
+}
+
+function startTimer(n){
+ clearInterval(timerInterval);
+ if(n)seconds=n;
+ renderTimer();
+ timerInterval=setInterval(()=>{
+  if(seconds>0){seconds--;renderTimer()}
+  else{clearInterval(timerInterval);alert('Цаг дууслаа! Дасгалаа дүгнээрэй.')}
+ },1000);
+}
+function pauseTimer(){clearInterval(timerInterval)}
+function resetTimer(){
+ pauseTimer();
+ seconds=120;
+ renderTimer();
+}
+function renderTimer(){
+ $('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+
+function renderTasks(){
+ const tasks=['5 минут чангаар унших','5 минут өөрийн тухай ярих','10 минут хүнтэй ярилцах','5 минут илтгэл давтах'];
+ $('todayTasks').innerHTML=tasks.map(t=>`<div class="flex gap-2 items-center text-sm"><span class="text-green-500">✓</span>${t}</div>`).join('');
+}
+
+function renderSocial(){
+ $('socialList').innerHTML=socials.map((s,i)=>`
+ <div class="question" onclick="this.classList.toggle('selected')">
+ <div class="text-xs text-blue-600 font-bold">${s[0]}</div>
+ <div class="text-sm font-semibold mt-2">${s[1]}</div>
+ </div>`).join('');
+}
+
+function addCustom(){
+ const type=$('customType').value;
+ const category=$('customCategory').value.trim()||'Ерөнхий';
+ const question=$('customQuestion').value.trim();
+ if(!question){alert('Сэдвээ бичнэ үү.');return}
+ customs.push({type,category,question});
+ put('sp_customs',customs);
+ $('customQuestion').value='';
+ $('customCategory').value='';
+ renderCustom();
+}
+function renderCustom(){
+ $('customList').innerHTML=customs.map((x,i)=>`
+ <div class="question flex justify-between items-center gap-3">
+ <div><span class="tag">${x.type}</span><p class="text-sm font-semibold mt-2">${escapeHTML(x.question)}</p><p class="text-xs text-slate-400 mt-1">${escapeHTML(x.category)}</p></div>
+ <div class="flex gap-2">
+  <button class="text-blue-600 text-xs" onclick="editCustom(${i})">Засах</button>
+  <button class="text-red-500 text-xs" onclick="deleteCustom(${i})">Устгах</button>
+ </div>
+ </div>`).join('')||'<p class="text-sm text-slate-400">Одоогоор сэдэв нэмээгүй байна.</p>';
+}
+function editCustom(i){
+ const item=customs[i]; if(!item)return;
+ const question=prompt('Сэдэв / асуулт:',item.question);
+ if(question===null)return;
+ const trimmed=question.trim();
+ if(!trimmed){alert('Сэдэв хоосон байж болохгүй.');return}
+ const category=prompt('Ангилал:',item.category)||item.category;
+ item.question=trimmed;
+ item.category=category.trim()||'Ерөнхий';
+ put('sp_customs',customs);
+ renderCustom();
+}
+function deleteCustom(i){
+ customs.splice(i,1);put('sp_customs',customs);renderCustom();
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+const ratingLabels=['Дуу хоолой','Өгүүлбэрийн ойлгомж','Нүдний харц','Өөртөө итгэл','Санааны дараалал'];
+function renderRatings(){
+ $('ratings').innerHTML=ratingLabels.map((label,i)=>`
+ <div>
+ <div class="flex justify-between text-sm"><b>${label}</b><span id="rv${i}">${ratings[i]}/5</span></div>
+ <input type="range" min="1" max="5" value="${ratings[i]}" oninput="ratings[${i}]=+this.value;$('rv${i}').textContent=this.value+'/5'">
+ </div>`).join('');
+}
+function saveRating(){
+ put('sp_ratings',ratings);
+ alert('Өөрийн үнэлгээ хадгалагдлаа.');
+}
+function renderHistory(){
+ $('historyList').innerHTML=answers.slice(0,30).map(x=>`
+ <div class="question">
+ <div class="flex justify-between gap-2"><b class="text-sm">${escapeHTML(x.type)}</b><span class="text-xs text-slate-400">${escapeHTML(x.date)}</span></div>
+ <p class="text-sm text-slate-600 mt-2 whitespace-pre-wrap">${escapeHTML(x.value)}</p>
+ </div>`).join('')||'<p class="text-sm text-slate-400">Тэмдэглэл хараахан байхгүй байна.</p>';
+}
+function exportData(){
+ const data={completed,answers,customs,ratings};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='speak-pro-backup.json';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+renderTasks();
+renderSocial();
+renderCustom();
+renderRatings();
+loadDaily();
+loadQA();
+update();
+</script>
+</body>
+</html>

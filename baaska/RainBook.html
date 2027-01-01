@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RainBooK</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.33.0/dist/tabler-icons.min.css">
+    <style>
+        :root {
+            --bg: #F5F4F1;
+            --surface: #ffffff;
+            --primary: #534AB7;
+            --primary-hover: #3C3489;
+            --primary-light: #EEEDFE;
+            --primary-text: #3C3489;
+            --accent: #4px solid #534AB7;
+            --text: #1a1a2e;
+            --text-muted: #6b6b80;
+            --border: rgba(0,0,0,0.09);
+            --border-focus: #534AB7;
+            --success-bg: #E1F5EE;
+            --success-text: #0F6E56;
+            --success-border: #5DCAA5;
+            --danger-bg: #FCEBEB;
+            --danger-text: #A32D2D;
+            --danger-border: #F09595;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            padding: 48px 20px 80px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container { width: 100%; max-width: 780px; }
+
+        /* Header */
+        header { text-align: center; margin-bottom: 40px; }
+        .header-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 52px; height: 52px;
+            background: var(--primary-light);
+            border-radius: 14px;
+            margin-bottom: 14px;
+        }
+        .header-icon i { font-size: 26px; color: var(--primary); }
+        header h1 { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 8px; letter-spacing: -0.5px; }
+        header p { color: var(--text-muted); font-size: 15px; }
+
+        /* Add card */
+        .add-card {
+            background: var(--surface);
+            border: 0.5px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px 28px 20px;
+            margin-bottom: 20px;
+        }
+        .add-card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 18px; }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .field-label i { font-size: 15px; }
+        .field-row { margin-bottom: 14px; }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-family: inherit;
+            color: var(--text);
+            background: #fafafa;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        textarea { resize: vertical; min-height: 86px; line-height: 1.6; }
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(83,74,183,0.12);
+        }
+
+        .btn-add {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.18s, transform 0.1s;
+            margin-top: 4px;
+        }
+        .btn-add:hover { background: var(--primary-hover); }
+        .btn-add:active { transform: scale(0.985); }
+        .btn-add i { font-size: 18px; }
+
+        /* Save indicator */
+        .save-bar {
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            transition: opacity 0.3s;
+        }
+        .save-dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; }
+
+        /* Search */
+        .search-wrap { position: relative; margin-bottom: 24px; }
+        .search-wrap i.search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 17px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .search-wrap input { background: var(--surface); padding-left: 42px; border: 0.5px solid var(--border); }
+        .search-wrap input:focus { border-color: var(--border-focus); }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .count-badge {
+            background: var(--primary-light);
+            color: var(--primary-text);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        /* Quotes grid */
+        .quotes-grid { display: grid; gap: 14px; }
+
+        .q-card {
+            background: var(--surface);
+            border: 0.5px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px 20px 16px 24px;
+            position: relative;
+            transition: box-shadow 0.18s, transform 0.18s;
+            overflow: hidden;
+        }
+        .q-card:hover {
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+        .q-card.new-in { animation: popIn 0.38s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+            to   { opacity: 1; transform: none; }
+        }
+        .q-accent {
+            position: absolute;
+            left: 0; top: 16px; bottom: 16px;
+            width: 4px;
+            background: var(--primary);
+            border-radius: 0 3px 3px 0;
+        }
+        .q-text {
+            font-size: 15px;
+            line-height: 1.7;
+            color: var(--text);
+            font-style: italic;
+            margin-bottom: 16px;
+        }
+        .q-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .q-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--primary-light);
+            color: var(--primary-text);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        .q-tag i { font-size: 12px; }
+        .q-actions { display: flex; gap: 8px; }
+        .btn-action {
+            display: flex; align-items: center; gap: 5px;
+            background: none;
+            border: 0.5px solid var(--border);
+            padding: 6px 13px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+        .btn-action i { font-size: 14px; }
+        .btn-action.copy:hover { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+        .btn-action.del:hover  { background: var(--danger-bg);  color: var(--danger-text);  border-color: var(--danger-border); }
+
+        /* Empty state */
+        .empty {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-muted);
+            background: var(--surface);
+            border: 0.5px dashed var(--border);
+            border-radius: var(--radius-lg);
+        }
+        .empty i { font-size: 36px; display: block; margin-bottom: 12px; opacity: 0.4; }
+        .empty p { font-size: 14px; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            background: #0F6E56;
+            color: #E1F5EE;
+            padding: 11px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            transform: translateY(14px);
+            transition: all 0.25s ease;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        .toast.show { opacity: 1; transform: none; }
+        .toast i { font-size: 16px; }
+
+        @media (max-width: 520px) {
+            body { padding: 28px 14px 60px; }
+            .add-card { padding: 20px 18px 16px; }
+            header h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header>
+        <div class="header-icon"><i class="ti ti-bookmarks"></i></div>
+        <h1>Утга бүхий онч мэргэн үгс</h1>
+    </header>
+
+    <div class="add-card">
+
+        <div class="field-row">
+            <label class="field-label" for="qInput"><i class="ti ti-quote"></i> Онч үг / Өгүүлбэр</label>
+            <textarea id="qInput" placeholder="Алдаа болгон минь өнөөдрийн намайг бүтээсэн юм..."></textarea>
+        </div>
+        <div class="field-row" style="margin-bottom: 16px;">
+            <label class="field-label" for="tInput"><i class="ti ti-tag"></i> Хэрэглэх ангилал</label>
+            <input type="text" id="tInput" placeholder="Хурал зөвлөгөөн, Урам зориг, Гэр бүл, Маргалдах үед...">
+        </div>
+        <button class="btn-add" id="addBtn">
+            <i class="ti ti-plus"></i> Урын санд нэмэх
+        </button>
+    </div>
+
+    <div class="save-bar" id="saveBar"></div>
+
+    <div class="search-wrap">
+        <i class="ti ti-search search-icon"></i>
+        <input type="text" id="srchInput" placeholder="Үгс эсвэл утгаар хайх...">
+    </div>
+
+    <div class="stats-bar">
+        <span id="statsLabel">Нийт үгс</span>
+        <span class="count-badge" id="countBadge">0</span>
+    </div>
+
+    <div class="quotes-grid" id="quotesList"></div>
+</div>
+
+<div class="toast" id="toast"><i class="ti ti-check"></i> Амжилттай хуулагдлаа!</div>
+
+<script>
+    const qInput      = document.getElementById('qInput');
+    const tInput      = document.getElementById('tInput');
+    const addBtn      = document.getElementById('addBtn');
+    const srchInput   = document.getElementById('srchInput');
+    const quotesList  = document.getElementById('quotesList');
+    const saveBar     = document.getElementById('saveBar');
+    const countBadge  = document.getElementById('countBadge');
+    const statsLabel  = document.getElementById('statsLabel');
+    const toast       = document.getElementById('toast');
+
+    let quotes = [];
+    let saveTimer = null;
+
+    /* ── Storage ── */
+    function loadFromStorage() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('onch_ug_v3'));
+            quotes = Array.isArray(saved) ? saved : [];
+        } catch(e) {
+            quotes = [];
+        }
+        if (!quotes.length) {
+            quotes = [
+                { id: 1, text: "Алдаа болгон минь өнөөдрийн намайг бүтээсэн юм.", tag: "Зурагт" },
+                { id: 2, text: "Хэлэх үгээ цэгнэх нь, хийх үйлдлээ хянахын эхлэл.", tag: "Хүнтэй ярихад" }
+            ];
+            persist(false);
+        }
+    }
+
+    function persist(showFeedback = true) {
+        try {
+            localStorage.setItem('onch_ug_v3', JSON.stringify(quotes));
+        } catch (error) {
+            saveBar.innerHTML = '<span style="color:#A32D2D">Хадгалж чадсангүй</span>';
+            return;
+        }
+        if (!showFeedback) return;
+        clearTimeout(saveTimer);
+        saveBar.innerHTML = '<span class="save-dot"></span> Хадгалагдлаа';
+        saveTimer = setTimeout(() => { saveBar.innerHTML = ''; }, 2400);
+    }
+
+    function scheduleAutosave() {
+        clearTimeout(saveTimer);
+        saveBar.innerHTML = '<i class="ti ti-dots" style="font-size:13px"></i> Хадгалж байна...';
+        saveTimer = setTimeout(() => persist(true), 700);
+    }
+
+    /* ── Render ── */
+    function escHtml(s) {
+        return String(s)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function render(filter = '') {
+        const f = filter.toLowerCase();
+        const filtered = filter
+            ? quotes.filter(q => q.text.toLowerCase().includes(f) || q.tag.toLowerCase().includes(f))
+            : quotes;
+
+        countBadge.textContent = filtered.length;
+        statsLabel.textContent = filter ? 'Хайлтын илэрц' : 'Нийт үгс';
+        quotesList.innerHTML = '';
+
+        if (!filtered.length) {
+            quotesList.innerHTML = `
+                <div class="empty">
+                    <i class="ti ti-notebook-off"></i>
+                    <p>${filter ? 'Таарах илэрц олдсонгүй.' : 'Сан хоосон байна. Эхний үгээ нэмэхэд тавтай морил!'}</p>
+                </div>`;
+            return;
+        }
+
+        filtered.forEach(q => {
+            const card = document.createElement('div');
+            card.className = 'q-card';
+            card.dataset.id = q.id;
+            card.innerHTML = `
+                <div class="q-accent"></div>
+                <div class="q-text">${escHtml(q.text)}</div>
+                <div class="q-footer">
+                    <span class="q-tag"><i class="ti ti-tag"></i>${escHtml(q.tag || 'Ерөнхий')}</span>
+                    <div class="q-actions">
+                        <button class="btn-action copy" onclick="copyQuote(${q.id})" aria-label="Хуулах">
+                            <i class="ti ti-copy"></i> Хуулах
+                        </button>
+                        <button class="btn-action edit" onclick="editQuote(${q.id})" aria-label="Засах">
+                            <i class="ti ti-edit"></i> Засах
+                        </button>
+                        <button class="btn-action del" onclick="deleteQuote(${q.id})" aria-label="Устгах">
+                            <i class="ti ti-trash"></i> Устгах
+                        </button>
+                    </div>
+                </div>`;
+            quotesList.appendChild(card);
+        });
+    }
+
+    /* ── Add ── */
+    addBtn.addEventListener('click', () => {
+        const text = qInput.value.trim();
+        if (!text) { qInput.focus(); return; }
+        const newQ = {
+            id: Date.now(),
+            text: text,
+            tag: tInput.value.trim() || 'Ерөнхий'
+        };
+        quotes.unshift(newQ);
+        persist(true);
+        qInput.value = '';
+        tInput.value = '';
+        srchInput.value = '';
+        render();
+        const firstCard = quotesList.querySelector('.q-card');
+        if (firstCard) firstCard.classList.add('new-in');
+        qInput.focus();
+    });
+
+    /* Ctrl/Cmd+Enter shortcut */
+    qInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) addBtn.click();
+    });
+
+    /* Autosave on typing */
+    qInput.addEventListener('input', scheduleAutosave);
+    tInput.addEventListener('input', scheduleAutosave);
+
+    /* ── Search ── */
+    srchInput.addEventListener('input', e => render(e.target.value));
+
+    /* ── Delete ── */
+    window.deleteQuote = function(id) {
+        if (!confirm('Энэ үгийг устгахдаа итгэлтэй байна уу?')) return;
+        quotes = quotes.filter(q => q.id !== id);
+        persist(true);
+        render(srchInput.value);
+    };
+
+    window.editQuote = function(id) {
+        const q = quotes.find(x => x.id === id);
+        if (!q) return;
+        const text = prompt('Онч үг / өгүүлбэр:', q.text);
+        if (text === null) return;
+        const trimmedText = text.trim();
+        if (!trimmedText) {
+            alert('Үг эсвэл өгүүлбэр хоосон байж болохгүй.');
+            return;
+        }
+        const tag = prompt('Хэрэглэх ангилал:', q.tag || 'Ерөнхий');
+        if (tag === null) return;
+        q.text = trimmedText;
+        q.tag = tag.trim() || 'Ерөнхий';
+        persist(true);
+        render(srchInput.value);
+    };
+
+    /* ── Copy ── */
+    window.copyQuote = function(id) {
+        const q = quotes.find(x => x.id === id);
+        if (!q) return;
+        navigator.clipboard.writeText(q.text).then(() => {
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2200);
+        }).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = q.text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2200);
+        });
+    };
+
+    /* ── Init ── */
+    loadFromStorage();
+    render();
+</script>
+</body>
+</html>

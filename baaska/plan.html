@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Миний Төлөвлөгөө</title>
+    <link rel="stylesheet" href="mini.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🗓️ 7 хоногийн төлөвлөгөө</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <select id="taskDay">
+                    <option value="Monday">Даваа</option>
+                    <option value="Tuesday">Мягмар</option>
+                    <option value="Wednesday">Лхагва</option>
+                    <option value="Thursday">Пүрэв</option>
+                    <option value="Friday">Баасан</option>
+                    <option value="Saturday">Бямба</option>
+                    <option value="Sunday">Ням</option>
+                    <option value="undecided">Өдөр шийдээгүй</option>
+                </select>
+                <input type="text" id="taskName" placeholder="Хийх ажил...">
+                <button onclick="addTask()" class="add-btn">Нэмэх</button>
+            </div>
+            <p id="storageStatus" class="storage-status" role="status" aria-live="polite">
+                Өөрчлөлтүүд автоматаар хадгалагдана.
+            </p>
+        </div>
+
+        <div class="day-selector">
+            <div class="day-row weekday-row">
+                <button onclick="changeDay('Monday')" id="btn-Monday">Да</button>
+                <button onclick="changeDay('Tuesday')" id="btn-Tuesday">Мя</button>
+                <button onclick="changeDay('Wednesday')" id="btn-Wednesday">Лх</button>
+                <button onclick="changeDay('Thursday')" id="btn-Thursday">Пү</button>
+                <button onclick="changeDay('Friday')" id="btn-Friday">Ба</button>
+            </div>
+            <div class="day-row weekend-row">
+                <button onclick="changeDay('Saturday')" id="btn-Saturday">Бямба</button>
+                <button onclick="changeDay('Sunday')" id="btn-Sunday">Ням</button>
+                <button onclick="changeDay('undecided')" id="btn-undecided">Шийдээгүй</button>
+            </div>
+        </div>
+
+        <h2 id="currentDayDisplay" class="current-day">Даваа гариг</h2>
+
+        <ul id="taskList" class="task-list"></ul>
+
+        <div class="progress-section">
+            <div class="progress-info">
+                <span>Сонгосон жагсаалтын гүйцэтгэл:</span>
+                <b id="percent">0%</b>
+            </div>
+            <div class="progress-bar">
+                <div id="progressFill"></div>
+            </div>
+        </div>
+        <div id="weeklyStats" class="weekly-stats">
+            <h3 class="weekly-stats-title">Төлөвлөгөөний гүйцэтгэл</h3>
+            <div id="weekStatList" class="weekly-stats-list"></div>
+            <div class="weekly-average">7 хоногийн дундаж гүйцэтгэл: <span id="weekAvg">-</span>%</div>
+        </div>
+
+    </div>
+
+    <script>
+        const storageKey = 'myPlanData';
+        const planDays = [
+            { value: 'Monday', label: 'Даваа' },
+            { value: 'Tuesday', label: 'Мягмар' },
+            { value: 'Wednesday', label: 'Лхагва' },
+            { value: 'Thursday', label: 'Пүрэв' },
+            { value: 'Friday', label: 'Баасан' },
+            { value: 'Saturday', label: 'Бямба' },
+            { value: 'Sunday', label: 'Ням' },
+            { value: 'undecided', label: 'Шийдээгүй' }
+        ];
+        let tasks = [];
+        let currentDay = 'Monday';
+        let storageLoadFailed = false;
+
+        try {
+            const savedTasks = localStorage.getItem(storageKey);
+            if (savedTasks !== null) {
+                const parsedTasks = JSON.parse(savedTasks);
+                const validTasks = Array.isArray(parsedTasks) && parsedTasks.every(task =>
+                    task &&
+                    typeof task === 'object' &&
+                    (typeof task.id === 'number' || typeof task.id === 'string') &&
+                    typeof task.name === 'string'
+                );
+                if (!validTasks) throw new TypeError('Saved task data has an invalid format.');
+
+                tasks = parsedTasks.map(task => ({
+                    id: task.id,
+                    day: planDays.some(day => day.value === task.day) ? task.day : 'undecided',
+                    name: task.name,
+                    completed: Boolean(task.completed)
+                }));
+            }
+        } catch (error) {
+            storageLoadFailed = true;
+            console.error('Unable to load saved tasks.', error);
+            setStorageStatus('Хадгалсан мэдээллийг уншиж чадсангүй. Browser-ийн хадгалалтыг шалгана уу.', true);
+        }
+
+// Автоматаар хадгалах функц
+function autoSave() {
+    if (storageLoadFailed) return false;
+
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        setStorageStatus('Өөрчлөлтүүд автоматаар хадгалагдлаа.');
+        return true;
+    } catch (error) {
+        console.error('Unable to save tasks.', error);
+        setStorageStatus('Хадгалж чадсангүй. Browser-ийн хадгалах зайг шалгана уу.', true);
+        return false;
+    }
+}
+
+function setStorageStatus(message, isError = false) {
+    const status = document.getElementById('storageStatus');
+    status.textContent = message;
+    status.classList.toggle('error', isError);
+}
+
+function addTask() {
+    const name = document.getElementById('taskName').value.trim();
+    const day = document.getElementById('taskDay').value;
+
+    if (name) {
+        let id = Date.now();
+        while (tasks.some(task => task.id === id)) id++;
+        tasks.push({ id, day, name, completed: false });
+        document.getElementById('taskName').value = '';
+        autoSave();
+        renderTasks();
+    }
+}
+
+function changeDay(day) {
+    currentDay = day;
+    document.querySelectorAll('.day-selector button').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${day}`).classList.add('active');
+    const selectedDay = planDays.find(item => item.value === day);
+    document.getElementById('currentDayDisplay').innerText = day === 'undecided'
+        ? 'Өдөр нь шийдээгүй ажлууд'
+        : `${selectedDay.label} гариг`;
+    renderTasks();
+}
+
+function renderTasks() {
+    const taskList = document.getElementById('taskList');
+    taskList.innerHTML = '';
+
+    const filtered = tasks.filter(task => (task.day || 'undecided') === currentDay);
+    filtered.forEach(task => {
+        const li = document.createElement('li');
+        li.classList.add('task-item');
+
+        const content = document.createElement('div');
+        content.className = 'task-content';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(task.completed);
+        checkbox.addEventListener('change', () => toggleTask(task.id));
+
+        const name = document.createElement('span');
+        name.textContent = task.name;
+        if (task.completed) name.classList.add('completed');
+
+        content.append(checkbox, name);
+
+        const moveSelect = document.createElement('select');
+        moveSelect.className = 'task-move-select';
+        moveSelect.setAttribute('aria-label', 'Ажлыг өөр өдөрт шилжүүлэх');
+        moveSelect.title = 'Ажлыг өөр өдөрт шилжүүлэх';
+        planDays.forEach(day => {
+            const option = document.createElement('option');
+            option.value = day.value;
+            option.textContent = day.label;
+            moveSelect.appendChild(option);
+        });
+        moveSelect.value = task.day || 'undecided';
+        moveSelect.addEventListener('change', () => moveTask(task.id, moveSelect.value));
+
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'delete-btn';
+        deleteButton.textContent = '×';
+        deleteButton.setAttribute('aria-label', 'Ажлыг устгах');
+        deleteButton.addEventListener('click', () => deleteTask(task.id));
+
+        const editButton = document.createElement('button');
+        editButton.className = 'edit-btn';
+        editButton.textContent = 'Засах';
+        editButton.setAttribute('aria-label', 'Ажлыг засах');
+        editButton.addEventListener('click', () => editTask(task.id));
+
+        const taskHeader = document.createElement('div');
+        taskHeader.className = 'task-header';
+        taskHeader.append(content, editButton, deleteButton);
+        li.append(taskHeader, moveSelect);
+        taskList.appendChild(li);
+    });
+    updateProgress(filtered);
+}
+
+function moveTask(id, day) {
+    const task = tasks.find(item => item.id === id);
+    if (!task) return;
+    task.day = day;
+    autoSave();
+    renderTasks();
+}
+
+function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) task.completed = !task.completed;
+    autoSave();
+    renderTasks();
+}
+
+function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    autoSave();
+    renderTasks();
+}
+
+function editTask(id) {
+    const task = tasks.find(item => item.id === id);
+    if (!task) return;
+    const name = prompt('Ажлын нэрийг засах:', task.name);
+    if (name === null) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+        setStorageStatus('Ажлын нэр хоосон байж болохгүй.', true);
+        return;
+    }
+    task.name = trimmedName;
+    autoSave();
+    renderTasks();
+}
+
+function updateProgress(dayTasks) {
+    const total = dayTasks.length;
+    const done = dayTasks.filter(t => t.completed).length;
+    const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+    document.getElementById('percent').innerText = percent + "%";
+    document.getElementById('progressFill').style.width = percent + "%";
+    renderWeeklyStats();
+}
+
+function renderWeeklyStats() {
+    const days = planDays.filter(day => day.value !== 'undecided');
+    let sum = 0;
+    let count = 0;
+    const weekStatList = document.getElementById('weekStatList');
+    weekStatList.innerHTML = '';
+    days.forEach(day => {
+        const dayTasks = tasks.filter(t => t.day === day.value);
+        const total = dayTasks.length;
+        const done = dayTasks.filter(t => t.completed).length;
+        const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+        sum += percent;
+        count++;
+        const status = percent === 0 ? 'zero' : percent < 50 ? 'low' : percent < 80 ? 'medium' : 'high';
+        weekStatList.innerHTML += `<div class="week-stat-card ${status}">${day.label}<br>${percent}%</div>`;
+    });
+    document.getElementById('weekAvg').innerText = count ? Math.round(sum/count) : '-';
+}
+
+// Анх ачаалахад
+changeDay('Monday');
+    </script>
+</body>
+</html>

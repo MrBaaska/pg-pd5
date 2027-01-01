@@ -1,1 +1,428 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172554">
+  <title>Өөрийн систем</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --navy: #172554;
+      --blue: #2563eb;
+      --surface: #ffffff;
+      --border: #dfe6f0;
+      --shadow: 0 10px 30px rgba(27, 39, 67, 0.10);
+    }
 
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background: #eef2f8;
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .shell {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        calc(10px + env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
+    }
+
+    .shell.locked {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .login-screen {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding:
+        calc(20px + env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        calc(20px + env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.18), transparent 36%),
+        linear-gradient(145deg, #eef2ff, #f8fafc 55%, #e9eef8);
+    }
+
+    .login-screen.hidden {
+      display: none;
+    }
+
+    .login-card {
+      width: min(420px, 100%);
+      padding: 28px;
+      border: 1px solid rgba(23, 37, 84, 0.10);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 24px 60px rgba(27, 39, 67, 0.16);
+      text-align: center;
+    }
+
+    .login-mark {
+      display: grid;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      place-items: center;
+      border-radius: 18px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .login-card h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .login-card p {
+      margin: 8px 0 22px;
+      color: #64748b;
+    }
+
+    .login-form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .login-input {
+      width: 100%;
+      min-height: 52px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--ink);
+      background: #fff;
+      font: 700 18px/1 Inter, "Segoe UI", Arial, sans-serif;
+      letter-spacing: 0.12em;
+      text-align: center;
+    }
+
+    .login-input:focus {
+      border-color: var(--blue);
+      outline: 3px solid rgba(37, 99, 235, 0.14);
+    }
+
+    .login-button {
+      min-height: 52px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      cursor: pointer;
+      font: 800 16px/1 Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .login-error {
+      min-height: 20px;
+      margin: 10px 0 0;
+      color: #b42318;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      padding: 8px;
+      border: 1px solid rgba(23, 37, 84, 0.10);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 10px;
+      color: var(--navy);
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 20px;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .nav-button {
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      font: 700 14px/1.2 Inter, "Segoe UI", Arial, sans-serif;
+      white-space: nowrap;
+      transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .nav-button:hover {
+      background: #eef2ff;
+      color: var(--navy);
+    }
+
+    .nav-button.active {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(23, 37, 84, 0.18);
+    }
+
+    .nav-button:active { transform: scale(0.97); }
+
+    .nav-button:focus-visible,
+    .nav-button.active:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.32);
+      outline-offset: 2px;
+    }
+
+    .viewer {
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid rgba(23, 37, 84, 0.08);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .app-frame {
+      width: 100%;
+      height: 100%;
+      display: none;
+      border: 0;
+      background: #fff;
+    }
+
+    .app-frame.active { display: block; }
+
+    @media (max-width: 980px) {
+      .topbar {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .brand {
+        min-height: 44px;
+        justify-content: center;
+      }
+
+      .main-nav {
+        justify-content: flex-start;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: none;
+      }
+
+      .main-nav::-webkit-scrollbar { display: none; }
+
+      .nav-button {
+        flex: 0 0 auto;
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .shell {
+        gap: 6px;
+        padding: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+      }
+
+      .topbar {
+        min-height: 106px;
+        padding: 5px;
+        border-radius: 14px;
+      }
+
+      .brand {
+        min-height: 38px;
+        font-size: 14px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        font-size: 16px;
+      }
+
+      .nav-button {
+        min-height: 42px;
+        padding: 8px 11px;
+        font-size: 13px;
+      }
+
+      .viewer { border-radius: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="login-screen" id="login-screen" aria-label="Нэвтрэх">
+    <div class="login-card">
+      <div class="login-mark" aria-hidden="true">Bj</div>
+      <h1>Өөрийн систем</h1>
+      <p>Үргэлжлүүлэхийн тулд нэвтрэх кодоо оруулна уу.</p>
+      <form class="login-form" id="login-form">
+        <input
+          class="login-input"
+          id="login-code"
+          name="code"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          placeholder="Нэвтрэх код"
+          maxlength="4"
+          aria-label="Нэвтрэх код"
+          required
+        >
+        <button class="login-button" type="submit">Нэвтрэх</button>
+      </form>
+      <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
+    </div>
+  </section>
+
+  <main class="shell locked" id="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Өөрийн систем">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>Өөрийн систем</span>
+      </div>
+
+      <nav class="main-nav" aria-label="Үндсэн цэс">
+        <button class="nav-button active" type="button" data-target="plan" aria-controls="plan-frame" aria-selected="true">
+          Төлөвлөгөө
+        </button>
+        <button class="nav-button" type="button" data-target="info" aria-controls="info-frame" aria-selected="false">
+          Мэдээлэл
+        </button>
+        <button class="nav-button" type="button" data-target="rki" aria-controls="rki-frame" aria-selected="false">
+          РКИ
+        </button>
+        <button class="nav-button" type="button" data-target="rainbook" aria-controls="rainbook-frame" aria-selected="false">
+          RainBook
+        </button>
+        <button class="nav-button" type="button" data-target="speech" aria-controls="speech-frame" aria-selected="false">
+          Яриа
+        </button>
+      </nav>
+    </header>
+
+    <section class="viewer" aria-live="polite">
+      <iframe id="plan-frame" class="app-frame active" title="7 хоногийн төлөвлөгөө" src="plan.html"></iframe>
+      <iframe id="info-frame" class="app-frame" title="Мэдээлэл" src="medeelel.html" loading="lazy"></iframe>
+      <iframe id="rki-frame" class="app-frame" title="Орос хэлний хөзрүүд" src="RKI.html" loading="lazy"></iframe>
+      <iframe id="rainbook-frame" class="app-frame" title="RainBook" src="RainBook.html" loading="lazy"></iframe>
+      <iframe id="speech-frame" class="app-frame" title="Ярианы ур чадвар" src="yaria.html" loading="lazy"></iframe>
+    </section>
+  </main>
+
+  <script>
+    const loginScreen = document.getElementById('login-screen');
+    const loginForm = document.getElementById('login-form');
+    const loginCode = document.getElementById('login-code');
+    const loginError = document.getElementById('login-error');
+    const appShell = document.getElementById('app-shell');
+    const loginCodeValue = '9234';
+
+    function unlockApp() {
+      loginScreen.classList.add('hidden');
+      appShell.classList.remove('locked');
+      sessionStorage.setItem('unifiedSystemUnlocked', 'true');
+    }
+
+    loginForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (loginCode.value === loginCodeValue) {
+        loginError.textContent = '';
+        unlockApp();
+      } else {
+        loginError.textContent = 'Код буруу байна.';
+        loginCode.select();
+      }
+    });
+
+    loginCode.addEventListener('input', () => {
+      loginCode.value = loginCode.value.replace(/\D/g, '').slice(0, 4);
+      loginError.textContent = '';
+    });
+
+    if (sessionStorage.getItem('unifiedSystemUnlocked') === 'true') {
+      unlockApp();
+    } else {
+      window.addEventListener('load', () => loginCode.focus(), { once: true });
+    }
+
+    const buttons = Array.from(document.querySelectorAll('.nav-button'));
+    const frames = Array.from(document.querySelectorAll('.app-frame'));
+    const savedTarget = localStorage.getItem('unifiedMenuActive') || 'plan';
+
+    function selectApp(target, save = true) {
+      const hasTarget = frames.some(frame => frame.id === `${target}-frame`);
+      const activeTarget = hasTarget ? target : 'plan';
+
+      buttons.forEach(button => {
+        const isActive = button.dataset.target === activeTarget;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-selected', String(isActive));
+      });
+
+      frames.forEach(frame => {
+        frame.classList.toggle('active', frame.id === `${activeTarget}-frame`);
+      });
+
+      if (save) localStorage.setItem('unifiedMenuActive', activeTarget);
+    }
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => selectApp(button.dataset.target));
+    });
+
+    selectApp(savedTarget);
+  </script>
+</body>
+</html>
