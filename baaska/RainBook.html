@@ -294,10 +294,6 @@
             <label class="field-label" for="qInput"><i class="ti ti-quote"></i> Онч үг / Өгүүлбэр</label>
             <textarea id="qInput" placeholder="Алдаа болгон минь өнөөдрийн намайг бүтээсэн юм..."></textarea>
         </div>
-        <div class="field-row" style="margin-bottom: 16px;">
-            <label class="field-label" for="tInput"><i class="ti ti-tag"></i> Хэрэглэх ангилал</label>
-            <input type="text" id="tInput" placeholder="Хурал зөвлөгөөн, Урам зориг, Гэр бүл, Маргалдах үед...">
-        </div>
         <button class="btn-add" id="addBtn">
             <i class="ti ti-plus"></i> Урын санд нэмэх
         </button>
@@ -322,7 +318,6 @@
 
 <script>
     const qInput      = document.getElementById('qInput');
-    const tInput      = document.getElementById('tInput');
     const addBtn      = document.getElementById('addBtn');
     const srchInput   = document.getElementById('srchInput');
     const quotesList  = document.getElementById('quotesList');
@@ -428,12 +423,11 @@
         const newQ = {
             id: Date.now(),
             text: text,
-            tag: tInput.value.trim() || 'Ерөнхий'
+            tag: 'Ерөнхий'
         };
         quotes.unshift(newQ);
         persist(true);
         qInput.value = '';
-        tInput.value = '';
         srchInput.value = '';
         render();
         const firstCard = quotesList.querySelector('.q-card');
@@ -448,7 +442,6 @@
 
     /* Autosave on typing */
     qInput.addEventListener('input', scheduleAutosave);
-    tInput.addEventListener('input', scheduleAutosave);
 
     /* ── Search ── */
     srchInput.addEventListener('input', e => render(e.target.value));
